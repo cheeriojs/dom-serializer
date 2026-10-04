@@ -75,7 +75,7 @@ export interface DomSerializerOptions {
 
 /** Elements whose text content is never entity-encoded. */
 const unencodedElements = new Set(
-  "style script xmp iframe noembed noframes plaintext noscript".split(" "),
+  "style script xmp iframe noembed noframes plaintext".split(" "),
 );
 
 /** HTML void elements — they cannot have children. */

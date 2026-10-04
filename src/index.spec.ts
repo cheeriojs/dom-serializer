@@ -49,6 +49,12 @@ describe("render DOM parsed with htmlparser2", () => {
       ).toStrictEqual('<a href="a < b &quot; &amp; c">&amp; " &lt; &gt;</a>');
     });
 
+    it("should encode noscript text, which htmlparser2 parses as markup", () => {
+      const markup =
+        "<noscript>&lt;/noscript&gt;&lt;p&gt;text&lt;/p&gt;</noscript>";
+      expect(htmlFunction(markup)).toStrictEqual(markup);
+    });
+
     it("should stringify non-string attribute values before escaping", () => {
       const $ = load(
         "<div></div>",
