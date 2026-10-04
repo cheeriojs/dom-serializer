@@ -1,5 +1,5 @@
 import { type CheerioOptions, load } from "cheerio";
-import { Document, Text } from "domhandler";
+import { Document, Element, Text } from "domhandler";
 import { describe, expect, it } from "vitest";
 import render from "./index.js";
 
@@ -193,6 +193,40 @@ describe("(html, {selfClosingTags: false})", () => {
         "<svg><g><br></g></svg>",
       ),
     ).toStrictEqual("<svg><g><br/></g></svg>");
+  });
+});
+
+describe("MathML content", () => {
+  it("should not treat foreignobject as an integration point", () => {
+    const markup =
+      "<math><foreignobject><style>&lt;p&gt;</style></foreignobject></math>";
+    expect(render(load(markup, {}, false)._root)).toStrictEqual(markup);
+  });
+
+  it("should keep the namespace of a nested svg or math", () => {
+    const markup =
+      "<math><svg><foreignobject><style>&lt;p&gt;</style></foreignobject></svg></math>";
+    expect(render(load(markup, {}, false)._root)).toStrictEqual(markup);
+
+    // `<svg><math><lineargradient>` with lowercase names, as htmlparser2 gives them
+    const svg = new Element("svg", {}, [
+      new Element("math", {}, [new Element("lineargradient", {})]),
+    ]);
+    expect(render(svg)).toStrictEqual(
+      "<svg><math><linearGradient/></math></svg>",
+    );
+  });
+
+  it("should correct names in math entered again with xmlMode foreign", () => {
+    // A tree built by htmlparser2, with lowercase names
+    const $ = load(
+      "<math><mtext><math><clippath></clippath><foreignobject><i></i></foreignobject></math></mtext></math>",
+      { xml: { xmlMode: false } },
+      false,
+    );
+    expect(render($("math")[0], { xmlMode: "foreign" })).toStrictEqual(
+      "<math><mtext><math><clipPath/><foreignObject><i></i></foreignObject></math></mtext></math>",
+    );
   });
 });
 

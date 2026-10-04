@@ -141,7 +141,7 @@ export default render;
 interface Frame {
   nodes: ArrayLike<AnyNode>;
   index: number;
-  mode: boolean | "foreign";
+  mode: boolean | "foreign" | "math";
   close: string;
   parent: Frame | undefined;
 }
@@ -155,7 +155,7 @@ interface Frame {
 function renderChildren(
   nodes: ArrayLike<AnyNode>,
   options: DomSerializerOptions,
-  mode: boolean | "foreign",
+  mode: boolean | "foreign" | "math",
 ): string {
   let output = "";
   let index = 0;
@@ -176,9 +176,12 @@ function renderChildren(
           const element = node;
           let xmlMode = mode;
 
-          if (xmlMode === "foreign") {
-            // Correct lowercase element names back to their canonical mixed-case form
-            element.name = elementNames.get(element.name) ?? element.name;
+          if (typeof xmlMode === "string") {
+            // Correcting MathML names would turn foreignobject into an HTML integration point.
+            if (xmlMode === "foreign") {
+              // Correct lowercase element names back to their canonical mixed-case form
+              element.name = elementNames.get(element.name) ?? element.name;
+            }
 
             // Integration points exit foreign mode: their children are HTML
             if (
@@ -190,7 +193,11 @@ function renderChildren(
           }
 
           if (!xmlMode && foreignElements.has(element.name)) {
-            xmlMode = "foreign";
+            // Below the option, re-entered content also stays of no namespace
+            xmlMode =
+              element.name === "math" && options.xmlMode !== "foreign"
+                ? "math"
+                : "foreign";
           }
 
           const { name, children } = element;
@@ -267,7 +274,7 @@ function renderChildren(
 function renderNode(
   node: CDATA | Comment | ProcessingInstruction | Text,
   options: DomSerializerOptions,
-  xmlMode: boolean | "foreign",
+  xmlMode: boolean | "foreign" | "math",
 ): string {
   switch (node.type) {
     case ElementType.Directive: {
@@ -292,7 +299,7 @@ function renderNode(
 function renderText(
   element: Text,
   options: DomSerializerOptions,
-  xmlMode: boolean | "foreign",
+  xmlMode: boolean | "foreign" | "math",
 ): string {
   const data = element.data || "";
 
@@ -336,7 +343,7 @@ function replaceQuotes(value: string): string {
 function formatAttributes(
   attributes: Record<string, unknown> | undefined,
   options: DomSerializerOptions,
-  xmlMode: boolean | "foreign",
+  xmlMode: boolean | "foreign" | "math",
 ) {
   if (!attributes) return "";
 
@@ -353,7 +360,7 @@ function formatAttributes(
         ? encodeXML
         : escapeAttribute;
 
-  const isForeign = xmlMode === "foreign";
+  const isForeign = typeof xmlMode === "string";
   const isShowEmpty = !!(options.emptyAttrs ?? xmlMode);
 
   let result = "";
