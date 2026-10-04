@@ -140,6 +140,12 @@ describe("(xml, {selfClosingTags: false})", () => {
       "<foo></foo><bar></bar>",
     );
   });
+
+  it("should write an end tag for br", () => {
+    expect(xml("<svg><br/></svg>", { selfClosingTags: false })).toStrictEqual(
+      "<svg><br></br></svg>",
+    );
+  });
 });
 
 describe("(html, {selfClosingTags: true})", () => {
@@ -172,6 +178,15 @@ describe("(html, {selfClosingTags: false})", () => {
         markup,
       ),
     ).toStrictEqual(markup);
+  });
+
+  it("should not write an end tag for br in foreign content", () => {
+    expect(
+      html(
+        { _useHtmlParser2: true, selfClosingTags: false },
+        "<svg><g><br></g></svg>",
+      ),
+    ).toStrictEqual("<svg><g><br/></g></svg>");
   });
 });
 

@@ -203,7 +203,9 @@ function renderChildren(
           if (
             children.length === 0 &&
             (xmlMode
-              ? options.selfClosingTags !== false
+              ? options.selfClosingTags !== false ||
+                // `</br>` would be parsed as another `<br>`, also in foreign content
+                (xmlMode !== true && name === "br")
               : options.selfClosingTags && isVoid)
           ) {
             // XML: `<br/>`, HTML: `<br />`
