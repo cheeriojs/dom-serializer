@@ -7,7 +7,12 @@ import type {
   ProcessingInstruction,
   Text,
 } from "domhandler";
-import { encodeXML, escapeAttribute, escapeText } from "entities";
+import {
+  decodeHTMLAttribute,
+  encodeXML,
+  escapeAttribute,
+  escapeText,
+} from "entities";
 import { attributeNames, elementNames } from "./foreign-names.js";
 
 /**
@@ -90,11 +95,16 @@ const foreignElements = new Set(["svg", "math"]);
 
 /**
  * Foreign-mode integration points: children of these elements are parsed
- * as HTML again, not as foreign content.
+ * as HTML again, not as foreign content. Used as one set when the
+ * `xmlMode: "foreign"` option leaves the namespace unknown.
  */
 const foreignModeIntegrationPoints = new Set(
   "mi mo mn ms mtext annotation-xml foreignObject desc title".split(" "),
 );
+/** MathML integration points; `annotation-xml` depends on its `encoding`. */
+const mathIntegrationPoints = new Set(["mi", "mo", "mn", "ms", "mtext"]);
+/** `encoding` values that make MathML `annotation-xml` an HTML integration point. */
+const reHtmlEncoding = /^(?:text\/html|application\/xhtml\+xml)$/i;
 
 // ── Public API ───────────────────────────────────────────────────────
 
@@ -164,6 +174,8 @@ function renderChildren(
 
   // Unfinished sibling lists are kept on this stack.
   let stack: Frame | undefined;
+  // Whether each `annotation-xml` with several children met so far has an HTML encoding
+  let htmlAnnotations: Map<Element, boolean> | undefined;
 
   while (true) {
     siblings: while (index < nodes.length) {
@@ -183,12 +195,46 @@ function renderChildren(
               element.name = elementNames.get(element.name) ?? element.name;
             }
 
-            // Integration points exit foreign mode: their children are HTML
-            if (
-              element.parent &&
-              foreignModeIntegrationPoints.has((element.parent as Element).name)
-            ) {
-              xmlMode = false;
+            // Integration points of the current namespace exit foreign mode: their children are HTML
+            const parent = element.parent as Element | null;
+            if (parent) {
+              if (options.xmlMode === "foreign") {
+                // The option names no namespace, so every integration point counts
+                if (foreignModeIntegrationPoints.has(parent.name)) {
+                  xmlMode = false;
+                }
+              } else if (xmlMode === "foreign") {
+                switch (parent.name) {
+                  case "foreignObject":
+                  case "desc":
+                  case "title": {
+                    xmlMode = false;
+                  }
+                }
+              } else if (
+                mathIntegrationPoints.has(parent.name) &&
+                // `mglyph` and `malignmark` stay MathML there
+                element.name !== "mglyph" &&
+                element.name !== "malignmark"
+              ) {
+                xmlMode = false;
+              } else if (parent.name === "annotation-xml") {
+                if (element.name === "svg") {
+                  // `svg` enters SVG whatever the encoding
+                  xmlMode = "foreign";
+                } else {
+                  let isHtml = htmlAnnotations?.get(parent);
+                  if (isHtml === undefined) {
+                    isHtml = hasHtmlEncoding(parent.attribs, options);
+                    // Only a parent with several children is asked again
+                    if (parent.children.length > 1) {
+                      htmlAnnotations ??= new Map();
+                      htmlAnnotations.set(parent, isHtml);
+                    }
+                  }
+                  if (isHtml) xmlMode = false;
+                }
+              }
             }
           }
 
@@ -328,6 +374,35 @@ function renderText(
 
 function replaceQuotes(value: string): string {
   return value.replaceAll('"', "&quot;");
+}
+
+/**
+ * Whether the first `encoding` attribute, its name in any case, makes MathML
+ * `annotation-xml` an HTML integration point.
+ * @param attributes The attributes of the `annotation-xml` element.
+ * @param options Options of the render, which decide how the value is written.
+ */
+function hasHtmlEncoding(
+  attributes: Record<string, unknown>,
+  options: DomSerializerOptions,
+): boolean {
+  for (const key in attributes) {
+    if (!Object.hasOwn(attributes, key) || key.toLowerCase() !== "encoding") {
+      continue;
+    }
+
+    let value = String(attributes[key]);
+    // Written unencoded, the value's character references are decoded by the parser
+    if ((options.encodeEntities ?? options.decodeEntities) === false) {
+      value = decodeHTMLAttribute(value);
+    }
+    return (
+      value === "text/html" ||
+      value === "application/xhtml+xml" ||
+      reHtmlEncoding.test(value)
+    );
+  }
+  return false;
 }
 
 /**
