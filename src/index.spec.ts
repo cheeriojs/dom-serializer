@@ -228,6 +228,68 @@ describe("MathML content", () => {
       "<math><mtext><math><clipPath/><foreignObject><i></i></foreignObject></math></mtext></math>",
     );
   });
+
+  it.each([
+    "<math><desc><style>&lt;p&gt;</style></desc></math>",
+    "<svg><mi><style>&lt;p&gt;</style></mi></svg>",
+    "<math><mi><mglyph><style>&lt;p&gt;</style></mglyph></mi></math>",
+    '<math><annotation-xml><style>&lt;p&gt;</style></annotation-xml><annotation-xml encoding="Text/HTML"><style><p></style></annotation-xml><annotation-xml><svg><desc><style><p></style></desc></svg></annotation-xml></math>',
+  ])(
+    "should leave foreign content only at integration points of its namespace: %s",
+    (markup) => {
+      expect(render(load(markup, {}, false)._root)).toStrictEqual(markup);
+    },
+  );
+
+  it("should decode the encoding of annotation-xml written unencoded", () => {
+    const markup =
+      '<math><annotation-xml encoding="text&#x2f;html"><i></i></annotation-xml></math>';
+    expect(
+      html({ _useHtmlParser2: true, decodeEntities: false }, markup),
+    ).toStrictEqual(markup);
+    // Written encoded, the parser reads the references literally
+    expect(
+      html(
+        { _useHtmlParser2: true },
+        '<math><annotation-xml encoding="text&amp;#x2f;html"><i></i></annotation-xml></math>',
+      ),
+    ).toBe(
+      '<math><annotation-xml encoding="text&amp;#x2f;html"><i/></annotation-xml></math>',
+    );
+  });
+
+  it("should treat every integration point as such with xmlMode foreign", () => {
+    const markup = "<math><mtext><i></i></mtext></math>";
+    const $ = load(markup, {}, false);
+    expect(render($("math")[0], { xmlMode: "foreign" })).toStrictEqual(markup);
+    expect(render($("i")[0], { xmlMode: "foreign" })).toStrictEqual("<i></i>");
+
+    // Also after re-entering MathML, in a tree built by htmlparser2
+    const nested =
+      "<math><mtext><math><annotation-xml><mrow></mrow></annotation-xml></math></mtext></math>";
+    const $nested = load(nested, { xml: { xmlMode: false } }, false);
+    expect(render($nested("math")[0], { xmlMode: "foreign" })).toStrictEqual(
+      nested,
+    );
+  });
+
+  it("should read the attributes of an annotation-xml once per render", () => {
+    const children = Array.from({ length: 50 }, () => new Element("i", {}));
+    const annotation = new Element("annotation-xml", {}, children);
+    for (const child of children) child.parent = annotation;
+    let reads = 0;
+    annotation.attribs = new Proxy(
+      { encoding: "text/html" },
+      {
+        ownKeys(target) {
+          reads++;
+          return Reflect.ownKeys(target);
+        },
+      },
+    );
+    render(new Element("math", {}, [annotation]));
+    expect(reads).toBeLessThanOrEqual(2);
+  });
 });
 
 function testBody(html: (input: string, options?: LoadingOptions) => string) {
