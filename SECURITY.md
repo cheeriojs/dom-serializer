@@ -32,6 +32,8 @@ The following are not considered vulnerabilities in `dom-serializer`:
 
 2. **Use of `encodeEntities: false` or `decodeEntities: false` with a DOM containing raw markup characters in text or attribute values.** These options exist for the round-trip case (parsing with `decodeEntities: false` to preserve entity references, then serializing without re-encoding them) and are documented as such. If your DOM contains raw `<`, `>`, or `&` in text or attribute values and you disable encoding, the output will contain those characters literally. See the option documentation for details.
 
+3. **CDATA sections in HTML content parsed with htmlparser2's `recognizeCDATA` option.** Outside SVG and MathML, browsers read `<![CDATA[` as the start of a bogus comment that ends at the first `>`, so they do not see the tree that option builds, and section text after such a `>` is parsed as markup. The serializer writes the section back unchanged, which keeps the round trip under the same option.
+
 ## Reporting a Vulnerability
 
 To report a security vulnerability,
