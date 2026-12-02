@@ -1,0 +1,68 @@
+src/index.ts
+  s_c9ee2f667dc648::t_04f120ec50f84e 195,197-201,211,216
+  s_c9ee2f667dc648::t_10f876a174d1f5 230
+  s_c9ee2f667dc648::t_31672d7917ef58 100-102
+  s_ab094f266bfad9::t_af949886babff3 93-94,99
+  s_c9ee2f667dc648::t_8df8441fa3e9e5 193-194,232
+  s_c9ee2f667dc648::t_1c17cc5db597c8 202-206
+  s_c9ee2f667dc648::t_5adb22010bad8a 208,217-219,231
+  s_9ad82ddac29e1e::t_1878ad18c3c4de 172-173,207,220-229
+  s_c9ee2f667dc648::t_0243db00932d28 209-210,212-215
+  s_b7cb06886d6941::t_dd80b556f2d3f5 196
+  s_29b50764d3270c::t_b9d5505fb21ae4 374-394
+src/index.spec.ts
+  s_c9ee2f667dc648::t_43db31ab0ace25 232-236
+  s_9ad82ddac29e1e::t_8092a9e688da78 243-248,257-261,263-275
+  s_9ad82ddac29e1e::t_22e0e5bababb20 262
+  s_b7cb06886d6941::t_e8d5b96546c2c8 249-256
+  s_c9ee2f667dc648::t_5f5340ef9f38db 237-242
+  s_29b50764d3270c::t_9570343751911f 231
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a222d8a10107f42e43555fb0de3f9be75e394eac",
+  "prompts": {},
+  "sessions": {
+    "s_29b50764d3270c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "01625aa5-f2f7-4cd0-b09a-7c487d318702",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    },
+    "s_9ad82ddac29e1e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b9210513-e001-4a20-8c56-7b80a92f3df9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    },
+    "s_ab094f266bfad9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "09487bfc-4755-411a-9b11-02cbdf71a92a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    },
+    "s_b7cb06886d6941": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "69e11926-4b54-4a82-a79b-79f84f45947d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    },
+    "s_c9ee2f667dc648": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ab0c1758-8c77-41ec-8284-7c3fad47aa0e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    }
+  }
+}
