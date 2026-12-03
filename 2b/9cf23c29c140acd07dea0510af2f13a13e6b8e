@@ -1,0 +1,16 @@
+package-lock.json
+  h_c09f8bd1046292 3,9
+package.json
+  h_c09f8bd1046292 4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2b9cf23c29c140acd07dea0510af2f13a13e6b8e",
+  "prompts": {},
+  "humans": {
+    "h_c09f8bd1046292": {
+      "author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    }
+  }
+}
