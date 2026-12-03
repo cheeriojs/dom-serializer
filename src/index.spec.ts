@@ -51,6 +51,10 @@ describe("render DOM parsed with htmlparser2", () => {
       );
     });
 
+    it("should encode non-ASCII text as decimal references by default", () => {
+      expect(htmlFunction("<p>ü</p>")).toStrictEqual("<p>&#252;</p>");
+    });
+
     it("should encode noscript text, which htmlparser2 parses as markup", () => {
       const markup =
         "<noscript>&lt;/noscript&gt;&lt;p&gt;text&lt;/p&gt;</noscript>";
