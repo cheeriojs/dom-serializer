@@ -296,6 +296,48 @@ describe("MathML content", () => {
     render(new Element("math", {}, [annotation]));
     expect(reads).toBeLessThanOrEqual(2);
   });
+
+  it("should not adjust SVG element names on HTML children of SVG integration points", () => {
+    const markup =
+      '<svg><foreignObject><lineargradient viewbox="0 0 1 1"></lineargradient></foreignObject><desc><clippath></clippath></desc><title><textpath></textpath></title></svg>';
+    const $ = load(markup, {}, false);
+    const linearGradient = $("lineargradient")[0];
+    Object.freeze(linearGradient);
+
+    expect(render($._root)).toStrictEqual(markup);
+    expect(linearGradient.name).toBe("lineargradient");
+
+    const mathSvgMarkup =
+      "<math><annotation-xml><svg><foreignObject><lineargradient></lineargradient></foreignObject></svg></annotation-xml></math>";
+    const $mathSvg = load(mathSvgMarkup, {}, false);
+    Object.freeze($mathSvg("svg")[0]);
+    Object.freeze($mathSvg("lineargradient")[0]);
+    expect(render($mathSvg._root)).toStrictEqual(mathSvgMarkup);
+  });
+
+  it("should still adjust an htmlparser2 foreignobject while keeping its HTML children lowercase", () => {
+    expect(
+      html(
+        { _useHtmlParser2: true },
+        "<svg><foreignobject><lineargradient></lineargradient><svg><lineargradient></lineargradient></svg></foreignobject></svg>",
+      ),
+    ).toStrictEqual(
+      "<svg><foreignObject><lineargradient></lineargradient><svg><linearGradient/></svg></foreignObject></svg>",
+    );
+  });
+
+  it("should not adjust SVG element names on HTML children of integration points under xmlMode foreign", () => {
+    const markup = "<math><mtext><clippath></clippath></mtext></math>";
+    const $ = load(markup, {}, false);
+    const clipPath = $("clippath")[0];
+
+    expect(render($("math")[0], { xmlMode: "foreign" })).toStrictEqual(markup);
+    expect(clipPath.name).toBe("clippath");
+    expect(render(clipPath, { xmlMode: "foreign" })).toStrictEqual(
+      "<clippath></clippath>",
+    );
+    expect(clipPath.name).toBe("clippath");
+  });
 });
 
 function testBody(html: (input: string, options?: LoadingOptions) => string) {

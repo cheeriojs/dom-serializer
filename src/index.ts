@@ -189,12 +189,6 @@ function renderChildren(
           let xmlMode = mode;
 
           if (typeof xmlMode === "string") {
-            // Correcting MathML names would turn foreignobject into an HTML integration point.
-            if (xmlMode === "foreign") {
-              // Correct lowercase element names back to their canonical mixed-case form
-              element.name = elementNames.get(element.name) ?? element.name;
-            }
-
             // Integration points of the current namespace exit foreign mode: their children are HTML
             const parent = element.parent as Element | null;
             if (parent) {
@@ -234,6 +228,15 @@ function renderChildren(
                   }
                   if (isHtml) xmlMode = false;
                 }
+              }
+            }
+
+            // Correcting MathML names would turn foreignobject into an HTML integration point.
+            if (xmlMode === "foreign") {
+              // Correct lowercase element names back to their canonical mixed-case form
+              const correctedName = elementNames.get(element.name);
+              if (correctedName !== undefined) {
+                element.name = correctedName;
               }
             }
           }
