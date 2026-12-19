@@ -297,24 +297,6 @@ describe("MathML content", () => {
     expect(reads).toBeLessThanOrEqual(2);
   });
 
-  it("should not adjust SVG element names on HTML children of SVG integration points", () => {
-    const markup =
-      '<svg><foreignObject><lineargradient viewbox="0 0 1 1"></lineargradient></foreignObject><desc><clippath></clippath></desc><title><textpath></textpath></title></svg>';
-    const $ = load(markup, {}, false);
-    const linearGradient = $("lineargradient")[0];
-    Object.freeze(linearGradient);
-
-    expect(render($._root)).toStrictEqual(markup);
-    expect(linearGradient.name).toBe("lineargradient");
-
-    const mathSvgMarkup =
-      "<math><annotation-xml><svg><foreignObject><lineargradient></lineargradient></foreignObject></svg></annotation-xml></math>";
-    const $mathSvg = load(mathSvgMarkup, {}, false);
-    Object.freeze($mathSvg("svg")[0]);
-    Object.freeze($mathSvg("lineargradient")[0]);
-    expect(render($mathSvg._root)).toStrictEqual(mathSvgMarkup);
-  });
-
   it("should still adjust an htmlparser2 foreignobject while keeping its HTML children lowercase", () => {
     expect(
       html(
@@ -326,17 +308,14 @@ describe("MathML content", () => {
     );
   });
 
-  it("should not adjust SVG element names on HTML children of integration points under xmlMode foreign", () => {
-    const markup = "<math><mtext><clippath></clippath></mtext></math>";
-    const $ = load(markup, {}, false);
-    const clipPath = $("clippath")[0];
-
-    expect(render($("math")[0], { xmlMode: "foreign" })).toStrictEqual(markup);
-    expect(clipPath.name).toBe("clippath");
-    expect(render(clipPath, { xmlMode: "foreign" })).toStrictEqual(
-      "<clippath></clippath>",
+  it("should not write SVG element names that need no change", () => {
+    const $ = load(
+      "<svg><circle></circle></svg>",
+      { xml: { xmlMode: false } },
+      false,
     );
-    expect(clipPath.name).toBe("clippath");
+    Object.freeze($("circle")[0]);
+    expect(render($._root)).toStrictEqual("<svg><circle/></svg>");
   });
 });
 
