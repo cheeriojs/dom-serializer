@@ -37,5 +37,4 @@ The following are not considered vulnerabilities in `dom-serializer`:
 ## Reporting a Vulnerability
 
 To report a security vulnerability,
-please use the [Tidelift security contact](https://tidelift.com/security).
-Tidelift will coordinate the fix and disclosure.
+please use [GitHub's private vulnerability reporting](https://github.com/cheeriojs/dom-serializer/security/advisories/new).
