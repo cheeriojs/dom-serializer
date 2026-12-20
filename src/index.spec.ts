@@ -265,10 +265,12 @@ describe("MathML content", () => {
   });
 
   it("should treat every integration point as such with xmlMode foreign", () => {
-    const markup = "<math><mtext><i></i></mtext></math>";
+    const markup = "<math><mtext><clippath></clippath></mtext></math>";
     const $ = load(markup, {}, false);
     expect(render($("math")[0], { xmlMode: "foreign" })).toStrictEqual(markup);
-    expect(render($("i")[0], { xmlMode: "foreign" })).toStrictEqual("<i></i>");
+    expect(render($("clippath")[0], { xmlMode: "foreign" })).toStrictEqual(
+      "<clippath></clippath>",
+    );
 
     // Also after re-entering MathML, in a tree built by htmlparser2
     const nested =
