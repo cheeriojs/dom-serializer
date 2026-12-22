@@ -265,10 +265,12 @@ describe("MathML content", () => {
   });
 
   it("should treat every integration point as such with xmlMode foreign", () => {
-    const markup = "<math><mtext><i></i></mtext></math>";
+    const markup = "<math><mtext><clippath></clippath></mtext></math>";
     const $ = load(markup, {}, false);
     expect(render($("math")[0], { xmlMode: "foreign" })).toStrictEqual(markup);
-    expect(render($("i")[0], { xmlMode: "foreign" })).toStrictEqual("<i></i>");
+    expect(render($("clippath")[0], { xmlMode: "foreign" })).toStrictEqual(
+      "<clippath></clippath>",
+    );
 
     // Also after re-entering MathML, in a tree built by htmlparser2
     const nested =
@@ -295,6 +297,27 @@ describe("MathML content", () => {
     );
     render(new Element("math", {}, [annotation]));
     expect(reads).toBeLessThanOrEqual(2);
+  });
+
+  it("should still adjust an htmlparser2 foreignobject while keeping its HTML children lowercase", () => {
+    expect(
+      html(
+        { _useHtmlParser2: true },
+        "<svg><foreignobject><lineargradient></lineargradient><svg><lineargradient></lineargradient></svg></foreignobject></svg>",
+      ),
+    ).toStrictEqual(
+      "<svg><foreignObject><lineargradient></lineargradient><svg><linearGradient/></svg></foreignObject></svg>",
+    );
+  });
+
+  it("should not write SVG element names that need no change", () => {
+    const $ = load(
+      "<svg><circle></circle></svg>",
+      { xml: { xmlMode: false } },
+      false,
+    );
+    Object.freeze($("circle")[0]);
+    expect(render($._root)).toStrictEqual("<svg><circle/></svg>");
   });
 });
 
