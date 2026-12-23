@@ -55,6 +55,21 @@ describe("render DOM parsed with htmlparser2", () => {
       expect(htmlFunction("<p>ü</p>")).toStrictEqual("<p>&#252;</p>");
     });
 
+    it("should write C1 controls literally, as HTML reads their references as windows-1252", () => {
+      const text = "\u{80}\u{85}\u{9F}";
+      const svg = new Element("svg", { class: text }, [new Text(text)]);
+      const content = new Text(`${text}ü&#133;`);
+      const div = new Element("div", { title: text }, [content, svg]);
+      const markup = render(div);
+      expect(markup).toBe(
+        `<div title="${text}">${text}&#252;&amp;#133;<svg class="${text}">${text}</svg></div>`,
+      );
+      expect(htmlFunction(markup)).toBe(markup);
+      expect(render(svg, { xmlMode: "foreign" })).toBe(
+        `<svg class="${text}">${text}</svg>`,
+      );
+    });
+
     it("should encode noscript text, which htmlparser2 parses as markup", () => {
       const markup =
         "<noscript>&lt;/noscript&gt;&lt;p&gt;text&lt;/p&gt;</noscript>";
@@ -93,6 +108,13 @@ describe("render DOM parsed with htmlparser2", () => {
   );
 
   describe("(xml)", () => {
+    it("should encode C1 controls as references", () => {
+      const element = new Element("a", { b: "\u{85}" }, [new Text("\u{85}")]);
+      expect(render(element, { xmlMode: true })).toBe(
+        '<a b="&#133;">&#133;</a>',
+      );
+    });
+
     it("should render CDATA correctly", () => {
       const markup =
         "<a> <b> <![CDATA[ asdf&asdf ]]> <c/> <![CDATA[ asdf&asdf ]]> </b> </a>";
