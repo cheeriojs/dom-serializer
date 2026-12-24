@@ -53,11 +53,9 @@ export interface DomSerializerOptions {
    *
    * **Security:** Setting this to `false` disables encoding of `<`, `>`, `&`,
    * and (in attribute values) `'` — only `"` in attribute values is escaped.
-   * This is safe for the round-trip case (DOM was parsed with
-   * `decodeEntities: false`, so any markup characters in text or attribute
-   * values exist only as entity references), and unsafe otherwise. If text
-   * or attribute values in the DOM contain raw `<`, `>`, or `&`, those
-   * characters will appear literally in the output.
+   * A DOM parsed with `decodeEntities: false` can still contain literal `<`
+   * and `&`, so keep encoding on whenever text or attribute values may be
+   * untrusted.
    * @default `decodeEntities`
    */
   encodeEntities?: boolean | "utf8";
