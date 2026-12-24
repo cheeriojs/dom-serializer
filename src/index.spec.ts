@@ -99,11 +99,11 @@ describe("render DOM parsed with htmlparser2", () => {
       expect(xml(markup)).toStrictEqual(markup);
     });
 
-    it("should render all children of a CDATA section", () => {
+    it("should render the text children of a CDATA section", () => {
       const $ = load("<a><![CDATA[x < ]]></a>", { xml: true });
       const cdata = $("a").contents();
 
-      cdata.append("y");
+      cdata.append("<b>no</b><!--no-->y");
       expect(render($._root, { xmlMode: true })).toBe(
         "<a><![CDATA[x < y]]></a>",
       );
