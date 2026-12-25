@@ -99,6 +99,19 @@ describe("render DOM parsed with htmlparser2", () => {
       expect(xml(markup)).toStrictEqual(markup);
     });
 
+    it("should render the text children of a CDATA section", () => {
+      const $ = load("<a><![CDATA[x < ]]></a>", { xml: true });
+      const cdata = $("a").contents();
+
+      cdata.append("<b>no</b><!--no-->y");
+      expect(render($._root, { xmlMode: true })).toBe(
+        "<a><![CDATA[x < y]]></a>",
+      );
+
+      cdata.empty();
+      expect(render($._root, { xmlMode: true })).toBe("<a><![CDATA[]]></a>");
+    });
+
     it('should append ="" to attributes with no value', () => {
       const markup = "<div dropdown-toggle>";
       expect(xml(markup)).toStrictEqual('<div dropdown-toggle=""/>');

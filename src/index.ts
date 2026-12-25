@@ -333,8 +333,12 @@ function renderNode(
     }
 
     case ElementType.CDATA: {
-      // eslint-disable-next-line unicorn/better-dom-traversing -- a CDATA node's child is a text node, not an element; `.firstElementChild` would return the wrong node (false positive)
-      return `<![CDATA[${((node as CDATA).children[0] as Text).data}]]>`;
+      // Usually a single text node, but the children can be changed or removed
+      let data = "";
+      for (const child of (node as CDATA).children) {
+        if (child.type === ElementType.Text) data += child.data;
+      }
+      return `<![CDATA[${data}]]>`;
     }
 
     case ElementType.Text: {
