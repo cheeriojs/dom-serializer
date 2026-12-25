@@ -50,6 +50,8 @@ export interface DomSerializerOptions {
    *
    * If `xmlMode` is set or the value is not `'utf8'`, characters outside the
    * ASCII range will also be encoded as numeric entities.
+   * HTML reads most C1 controls (U+0080–U+009F) written that way as other
+   * characters; outside SVG and MathML, `'utf8'` keeps them.
    *
    * **Security:** Setting this to `false` disables encoding of `<`, `>`, `&`,
    * and (in attribute values) `'` — only `"` in attribute values is escaped.

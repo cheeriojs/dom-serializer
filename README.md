@@ -39,6 +39,8 @@ Encode characters reserved in HTML or XML in text and attribute values.
 
 If `xmlMode` is `true` or the value is not `'utf8'`, characters outside of the ASCII range will be encoded as well.
 
+When HTML output is parsed again, the numeric references of 27 of the 32 C1 controls (U+0080–U+009F) become windows-1252 characters: `&#133;` becomes `…`. Outside SVG and MathML, `encodeEntities: 'utf8'` keeps these controls.
+
 > **Security:** Setting this to `false` disables encoding of `<`, `>`, and `&` in text and attribute values. A DOM parsed with `decodeEntities: false` can still contain literal `<` and `&`, so keep encoding on whenever text or attribute values may be untrusted.
 
 **`default`** `decodeEntities`
