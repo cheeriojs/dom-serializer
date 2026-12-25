@@ -37,7 +37,7 @@ Can be thought of as the equivalent of the `outerHTML` of the passed node(s).
 
 Encode characters reserved in HTML or XML in text and attribute values.
 
-If `xmlMode` is `true` or the value is not `'utf8'`, characters outside of the ASCII range will be encoded as well.
+If `xmlMode` is `true` or the value is not `'utf8'`, characters outside of the ASCII range will be encoded as well. In HTML, this does not apply to U+0080 to U+009F, whose references are read as other characters.
 
 > **Security:** Setting this to `false` disables encoding of `<`, `>`, and `&` in text and attribute values. This is intended for the round-trip case where the DOM was parsed with `decodeEntities: false`, so markup characters only exist as entity references. If the DOM contains raw markup characters (e.g., from a default-decoded parse, or from programmatic manipulation), they will be emitted literally — do not use this option with untrusted input unless you have validated the DOM yourself.
 

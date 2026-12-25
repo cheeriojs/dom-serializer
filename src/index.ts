@@ -49,7 +49,9 @@ export interface DomSerializerOptions {
    * Encode characters reserved in HTML or XML in text and attribute values.
    *
    * If `xmlMode` is set or the value is not `'utf8'`, characters outside the
-   * ASCII range will also be encoded as numeric entities.
+   * ASCII range will also be encoded as numeric entities. In HTML, this does
+   * not apply to U+0080 to U+009F, whose references are read as other
+   * characters.
    *
    * **Security:** Setting this to `false` disables encoding of `<`, `>`, `&`,
    * and (in attribute values) `'` — only `"` in attribute values is escaped.
@@ -365,12 +367,33 @@ function renderText(
     )
   ) {
     // `xmlMode: "foreign"` is truthy
-    return (
-      xmlMode || options.encodeEntities !== "utf8" ? encodeXML : escapeText
-    )(data);
+    if (!xmlMode && options.encodeEntities === "utf8") return escapeText(data);
+    return (options.xmlMode === true ? encodeXML : encodeForHTML)(data);
   }
 
   return data;
+}
+
+/** The C1 controls. */
+const reC1 = /[\u{80}-\u{9F}]/u;
+/** References `encodeXML` writes for the C1 controls, U+0080 to U+009F. */
+const reC1Reference = /&#(1(?:2[89]|[34]\d|5\d));/g;
+
+/**
+ * `encodeXML` for output that is read by an HTML parser.
+ *
+ * HTML reads references to most C1 controls as windows-1252: `&#133;` becomes
+ * `…`. All of them are written literally.
+ * @param data The string to encode.
+ */
+function encodeForHTML(data: string): string {
+  const encoded = encodeXML(data);
+  // Every `&` of the input was escaped, so a match can only be a C1 control
+  return encoded !== data && reC1.test(data)
+    ? encoded.replaceAll(reC1Reference, (_, code: string) =>
+        String.fromCodePoint(Number(code)),
+      )
+    : encoded;
 }
 
 // ── Attribute formatting ─────────────────────────────────────────────
@@ -428,15 +451,18 @@ function formatAttributes(
   /*
    * Pick the right encoder:
    *  - Encoding disabled → only escape double-quotes (for valid attributes)
-   *  - XML / non-utf8    → full numeric entity encoding (encodeXML)
+   *  - XML               → full numeric entity encoding (encodeXML)
+   *  - HTML, non-utf8    → the same, but keeps C1 controls (encodeForHTML)
    *  - HTML + utf8       → minimal escaping (escapeAttribute)
    */
   const encode =
     (options.encodeEntities ?? options.decodeEntities) === false
       ? replaceQuotes
-      : xmlMode || options.encodeEntities !== "utf8"
-        ? encodeXML
-        : escapeAttribute;
+      : !xmlMode && options.encodeEntities === "utf8"
+        ? escapeAttribute
+        : options.xmlMode === true
+          ? encodeXML
+          : encodeForHTML;
 
   const isForeign = typeof xmlMode === "string";
   const isShowEmpty = !!(options.emptyAttrs ?? xmlMode);
