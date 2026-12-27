@@ -22,7 +22,7 @@ What this means in practice:
 
   A parser cannot produce values in these fields that would break the surrounding syntax — for example, `htmlparser2` terminates a comment at `-->`, a CDATA section at `]]>`, and an attribute name at whitespace, `=`, `/`, or `>`, so those sequences cannot appear in parser-produced data. The serializer relies on this and does not re-validate.
 
-- **Round-trip safety holds for any input parsed by `htmlparser2`** under default options. The output, when re-parsed, yields a DOM equivalent to the input.
+- **Round-trip safety holds for any input parsed by `htmlparser2`** under default options. The output, when re-parsed, yields a DOM equivalent to the input, except that most C1 control characters come back as other characters when written as numeric references. See [`encodeEntities`](./README.md#encodeentities).
 
 ## Out of Scope
 
