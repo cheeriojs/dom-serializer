@@ -23,10 +23,7 @@
     }
   },
   "files": [
-    "dist",
-    "src",
-    "!**/*.spec.ts",
-    "!**/*.bench.ts"
+    "dist"
   ],
   "dependencies": {
     "domelementtype": "^3.0.0",
