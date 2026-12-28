@@ -46,6 +46,5 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
-      - run: npm run build --if-present
       - name: Run tests
         run: npm run test:vi
