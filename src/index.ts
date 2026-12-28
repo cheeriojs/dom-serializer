@@ -95,11 +95,14 @@ const foreignElements = new Set(["svg", "math"]);
 
 /**
  * Foreign-mode integration points: children of these elements are parsed
- * as HTML again, not as foreign content. Used as one set when the
+ * as HTML again, not as foreign content. An htmlparser2 parent can still
+ * be lowercase when rendering a child on its own. Used as one set when the
  * `xmlMode: "foreign"` option leaves the namespace unknown.
  */
 const foreignModeIntegrationPoints = new Set(
-  "mi mo mn ms mtext annotation-xml foreignObject desc title".split(" "),
+  "mi mo mn ms mtext annotation-xml foreignObject foreignobject desc title".split(
+    " ",
+  ),
 );
 /** MathML integration points; `annotation-xml` depends on its `encoding`. */
 const mathIntegrationPoints = new Set(["mi", "mo", "mn", "ms", "mtext"]);

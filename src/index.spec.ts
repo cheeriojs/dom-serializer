@@ -312,6 +312,19 @@ describe("MathML content", () => {
     expect(reads).toBeLessThanOrEqual(2);
   });
 
+  it("should render a child of foreignobject the same before and after rendering its parent", () => {
+    const $ = load(
+      "<svg><foreignobject><lineargradient></lineargradient></foreignobject></svg>",
+      { xml: { xmlMode: false } },
+      false,
+    );
+    const child = $("lineargradient")[0];
+    const expected = "<lineargradient></lineargradient>";
+    expect(render(child, { xmlMode: "foreign" })).toBe(expected);
+    render($._root);
+    expect(render(child, { xmlMode: "foreign" })).toBe(expected);
+  });
+
   it("should still adjust an htmlparser2 foreignobject while keeping its HTML children lowercase", () => {
     expect(
       html(
