@@ -23,7 +23,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "!**/*.map"
   ],
   "dependencies": {
     "domelementtype": "^3.0.0",
