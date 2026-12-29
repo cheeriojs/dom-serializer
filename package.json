@@ -24,9 +24,7 @@
   },
   "files": [
     "dist",
-    "src",
-    "!**/*.spec.ts",
-    "!**/*.bench.ts"
+    "!**/*.map"
   ],
   "dependencies": {
     "domelementtype": "^3.0.0",
