@@ -144,6 +144,7 @@ export function render(
   return renderChildren(nodes, options, xmlMode);
 }
 
+// oxlint-disable-next-line import/no-default-export -- Callers import the serializer as the default export.
 export default render;
 
 // ── Internal rendering ───────────────────────────────────────────────
@@ -164,6 +165,7 @@ interface Frame {
  * @param mode - The XML mode to use.
  * @returns The markup of the nodes.
  */
+// oxlint-disable-next-line complexity, max-statements, max-lines-per-function -- One loop renders the whole tree without recursion, with its state in locals.
 function renderChildren(
   nodes: ArrayLike<AnyNode>,
   options: DomSerializerOptions,
@@ -322,6 +324,7 @@ function renderChildren(
   }
 }
 
+// oxlint-disable-next-line typescript/consistent-return -- Each type of node returns; TypeScript checks that none is missing.
 function renderNode(
   node: CDATA | Comment | ProcessingInstruction | Text,
   options: DomSerializerOptions,
@@ -467,7 +470,8 @@ function formatAttributes(
     result +=
       !isShowEmpty && (value == null || value === "")
         ? ` ${name}`
-        : ` ${name}="${encode(value == null ? "" : String(value))}"`;
+        : // oxlint-disable-next-line typescript/no-base-to-string -- Attribute values set by hand need not be strings.
+          ` ${name}="${encode(value == null ? "" : String(value))}"`;
   }
 
   return result;

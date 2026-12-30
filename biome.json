@@ -22,46 +22,7 @@
     }
   },
   "linter": {
-    "enabled": true,
-    "rules": {
-      "recommended": true,
-      "complexity": {
-        "noUselessStringConcat": "error",
-        "noUselessUndefined": "error",
-        "useSimplifiedLogicExpression": "error",
-        "useWhile": "error"
-      },
-      "performance": {
-        "useTopLevelRegex": "error"
-      },
-      "suspicious": {
-        "noConstantBinaryExpressions": "error",
-        "useAwait": "error"
-      },
-      "style": {
-        "noInferrableTypes": "error",
-        "noNegationElse": "error",
-        "noUnusedTemplateLiteral": "error",
-        "noUselessElse": "error",
-        "noYodaExpression": "error",
-        "useAsConstAssertion": "error",
-        "useCollapsedElseIf": "error",
-        "useCollapsedIf": "error",
-        "useConsistentArrayType": "error",
-        "useConsistentArrowReturn": "error",
-        "useConsistentMemberAccessibility": "error",
-        "useConsistentObjectDefinitions": "error",
-        "useConsistentTypeDefinitions": "error",
-        "useDefaultParameterLast": "error",
-        "useExplicitLengthCheck": "error",
-        "useFilenamingConvention": "error",
-        "useNumberNamespace": "error",
-        "useNumericSeparators": "error",
-        "useObjectSpread": "error",
-        "useShorthandAssign": "error",
-        "useUnifiedTypeSignatures": "error"
-      }
-    }
+    "enabled": false
   },
   "assist": {
     "enabled": true,
@@ -70,31 +31,5 @@
         "organizeImports": "on"
       }
     }
-  },
-  "overrides": [
-    {
-      "includes": ["**/*.{test,spec}.ts", "test/**/*.ts"],
-      "javascript": {
-        "globals": [
-          "jest",
-          "describe",
-          "it",
-          "beforeEach",
-          "afterEach",
-          "expect",
-          "vi"
-        ]
-      }
-    },
-    {
-      "includes": ["**/*.ts", "**/*.cts", "**/*.mts", "**/*.tsx"],
-      "linter": {
-        "rules": {
-          "complexity": {
-            "useLiteralKeys": "off"
-          }
-        }
-      }
-    }
-  ]
+  }
 }

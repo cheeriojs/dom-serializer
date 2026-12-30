@@ -33,14 +33,11 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",
-    "@eslint/compat": "^2.1.1",
-    "@feedic/eslint-config": "^0.5.0",
     "@types/node": "^26.6.12",
     "cheerio": "^1.2.0",
-    "eslint": "^10.17.0",
-    "eslint-config-biome": "^2.6.12",
+    "oxlint": "^1.99.0",
+    "oxlint-tsgolint": "^7.1.2000",
     "typescript": "^6.0.2",
-    "typescript-eslint": "^8.77.0",
     "vitest": "^5.1.2"
   },
   "engines": {
@@ -49,12 +46,11 @@
   "scripts": {
     "benchmark": "vitest bench --run",
     "build": "tsc -p tsconfig.build.json",
-    "format": "npm run format:es && npm run format:biome",
+    "format": "npm run lint:ox -- --fix && npm run format:biome",
     "format:biome": "biome check --write .",
-    "format:es": "npm run lint:es -- --fix",
-    "lint": "npm run lint:es && npm run lint:ts && npm run lint:biome",
+    "lint": "npm run lint:ox && npm run lint:ts && npm run lint:biome",
     "lint:biome": "biome check .",
-    "lint:es": "eslint .",
+    "lint:ox": "oxlint",
     "lint:ts": "tsc",
     "prepare": "npm run build",
     "test": "npm run test:vi && npm run lint",
