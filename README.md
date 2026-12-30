@@ -31,29 +31,33 @@ Can be thought of as the equivalent of the `outerHTML` of the passed node(s).
 
 ## Options
 
-### `encodeEntities`
+### `mode`
 
-• `Optional` **encodeEntities**: _boolean | "utf8"_
+• `Optional` **mode**: _"html"_ \| _"xml"_ \| _"svg"_ \| _"math"_
 
-Encode characters reserved in HTML or XML in text and attribute values.
+What to write the nodes as.
 
-If `xmlMode` is `true` or the value is not `'utf8'`, characters outside of the ASCII range will be encoded as well.
+- `"html"`: HTML. SVG and MathML elements in it are written as an HTML parser reads them: with their mixed-case names, and closed with `/>` when they have no children.
+- `"xml"`: XML, for every node.
+- `"svg"` and `"math"`: SVG or MathML inside HTML, for nodes rendered without their `svg` or `math` element.
 
-When HTML output is parsed again, the numeric references of 27 of the 32 C1 controls (U+0080–U+009F) become windows-1252 characters: `&#133;` becomes `…`. Outside SVG and MathML, `encodeEntities: 'utf8'` keeps these controls.
-
-> **Security:** Setting this to `false` disables encoding of `<`, `>`, and `&` in text and attribute values. A DOM parsed with `decodeEntities: false` can still contain literal `<` and `&`, so keep encoding on whenever text or attribute values may be untrusted.
-
-**`default`** `decodeEntities`
+**`default`** `xmlMode`: `"html"`, `"xml"` if it is `true`, or rules between `"svg"` and `"math"` if it is `"foreign"`
 
 ---
 
-### `decodeEntities`
+### `encode`
 
-• `Optional` **decodeEntities**: _boolean_
+• `Optional` **encode**: _"utf8"_ \| _"all"_ \| _"none"_
 
-Default for `encodeEntities`. Named to match the parser option of the same name so a single options object can be threaded through parse and serialize. Despite the name, on the serializer this option controls _encoding_ — setting it to `false` carries the same security caveat as `encodeEntities: false`.
+How to escape text and attribute values.
 
-**`default`** true
+- `"utf8"`: escape only the characters that HTML or XML reserve. HTML writes U+00A0 as `&nbsp;`, which XML parsers don't know. For XML 1.1, use `"all"`: its parsers reject or change U+0080–U+009F and U+2028.
+- `"all"`: also write characters outside ASCII as numeric character references. HTML parsers read most C1 controls (U+0080–U+009F) written that way as other characters: `&#133;` becomes `…`.
+- `"none"`: write text and attribute values as they are, and escape only `"` in attribute values. For a DOM parsed with `decodeEntities: false`, whose text still holds its character references.
+
+> **Security:** with `"none"`, `<` and `&` in text and attribute values are written as they are. Keep encoding on whenever text or attribute values may be untrusted.
+
+**`default`** `encodeEntities`, then `decodeEntities`: `"all"` if neither is set
 
 ---
 
@@ -61,13 +65,13 @@ Default for `encodeEntities`. Named to match the parser option of the same name 
 
 • `Optional` **emptyAttrs**: _boolean_
 
-Print an empty attribute's value.
+Write the value of an empty attribute.
 
-**`default`** xmlMode
+**`default`** `false` in HTML, `true` in XML, SVG and MathML
 
-**`example`** With <code>emptyAttrs: false</code>: <code>&lt;input checked&gt;</code>
+**`example`** With `emptyAttrs: false`: `<input checked>`
 
-**`example`** With <code>emptyAttrs: true</code>: <code>&lt;input checked=""&gt;</code>
+**`example`** With `emptyAttrs: true`: `<input checked="">`
 
 ---
 
@@ -75,29 +79,29 @@ Print an empty attribute's value.
 
 • `Optional` **selfClosingTags**: _boolean_
 
-Print self-closing tags for tags without contents. If `xmlMode` is set, this
-will apply to all tags. Otherwise, only tags that are defined as self-closing
-in the HTML specification will be printed as such.
+Close elements without children with `/>`. In HTML, this applies only to void elements, such as `br`, which are written as `<br />`; other HTML elements always get an end tag.
 
-**`default`** xmlMode
+**`default`** `false` in HTML, `true` in XML, SVG and MathML
 
-**`example`** With <code>selfClosingTags: false</code>: <code>&lt;foo&gt;&lt;/foo&gt;&lt;br&gt;&lt;/br&gt;</code>
+**`example`** With `mode: "xml"` and `selfClosingTags: false`: `<foo></foo>`
 
-**`example`** With <code>xmlMode: true</code> and <code>selfClosingTags: true</code>: <code>&lt;foo/&gt;&lt;br/&gt;</code>
-
-**`example`** With <code>xmlMode: false</code> and <code>selfClosingTags: true</code>: <code>&lt;foo&gt;&lt;/foo&gt;&lt;br /&gt;</code>
+**`example`** With `selfClosingTags: true`: `<foo></foo><br />`
 
 ---
 
-### `xmlMode`
+### Deprecated options
 
-• `Optional` **xmlMode**: _boolean_ \| _"foreign"_
+`xmlMode`, `encodeEntities` and `decodeEntities` still work. They are the defaults of `mode` and `encode`, and `encodeEntities` wins over `decodeEntities`.
 
-Treat the input as an XML document; enables the `emptyAttrs` and `selfClosingTags` options.
+htmlparser2 and Cheerio also read `xmlMode` and `decodeEntities` when they parse, and don't know the new options. If the parser gets the same options, keep the old ones in them: with only `encode: "none"`, it decodes `&lt;`, and `render` writes it as `<`.
 
-If the value is `"foreign"`, it will try to correct mixed-case attribute names.
-
-**`default`** false
+| Deprecated                                         | Use instead                                                             |
+| -------------------------------------------------- | ----------------------------------------------------------------------- |
+| `xmlMode: true`                                    | `mode: "xml"`                                                           |
+| `xmlMode: "foreign"`                               | `mode: "svg"` or `mode: "math"`; `"foreign"` mixes the rules of the two |
+| `encodeEntities: true` or `decodeEntities: true`   | `encode: "all"`                                                         |
+| `encodeEntities: false` or `decodeEntities: false` | `encode: "none"`                                                        |
+| `encodeEntities: "utf8"`                           | `encode: "utf8"`, or `encode: "all"` if `xmlMode` is set                |
 
 ---
 
