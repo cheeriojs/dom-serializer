@@ -61,6 +61,48 @@ describe("render DOM parsed with htmlparser2", () => {
       expect(htmlFunction(markup)).toStrictEqual(markup);
     });
 
+    it.each([
+      [
+        '<svg aria-label="café"><text>café&nbsp;&lt;</text></svg>',
+        '<svg aria-label="café"><text>café&nbsp;&lt;</text></svg>',
+      ],
+      [
+        "<math><mi>日本 &amp; é</mi><mo>+</mo></math>",
+        "<math><mi>日本 &amp; é</mi><mo>+</mo></math>",
+      ],
+      [
+        '<svg><foreignObject><p title="é">é</p></foreignObject><desc>é</desc></svg>',
+        '<svg><foreignObject><p title="é">é</p></foreignObject><desc>é</desc></svg>',
+      ],
+    ])(
+      "should keep utf8 escaping inside SVG and MathML: %s",
+      (markup, expected) => {
+        expect(
+          html({ _useHtmlParser2: true, encodeEntities: "utf8" }, markup),
+        ).toStrictEqual(expected);
+      },
+    );
+
+    it.each([
+      ['<svg aria-label="é">é</svg>', '<svg aria-label="&#233;">&#233;</svg>'],
+      [
+        '<svg><desc><p title="é">é</p></desc></svg>',
+        '<svg><desc><p title="&#233;">&#233;</p></desc></svg>',
+      ],
+    ])(
+      "should still fully encode inside SVG and MathML when xmlMode is set: %s",
+      (markup, expected) => {
+        const $ = load(
+          markup,
+          { _useHtmlParser2: true } as CheerioOptions,
+          true,
+        );
+        expect(
+          render($._root, { encodeEntities: "utf8", xmlMode: "foreign" }),
+        ).toStrictEqual(expected);
+      },
+    );
+
     it("should stringify non-string attribute values before escaping", () => {
       const $ = load(
         "<div></div>",
