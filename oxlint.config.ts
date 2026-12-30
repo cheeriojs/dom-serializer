@@ -206,7 +206,7 @@ export default defineConfig({
     // Not default-case: switch-exhaustiveness-check finds missing cases only in a switch without a default.
     // Not no-eq-null: eqeqeq's "smart" allows `== null`.
     "no-param-reassign": "error",
-    // Not no-undefined: `undefined` marks what is not set (3).
+    // Not no-undefined: `undefined` marks what is not set (4).
     // Helpers are declared below the functions that call them.
     "no-use-before-define": ["error", { functions: false }],
     // Not no-plusplus, oxc/no-async-await, oxc/no-optional-chaining, oxc/no-rest-spread-properties: they forbid syntax ES2022 has.
@@ -233,8 +233,9 @@ export default defineConfig({
       "error",
       { onlyFunctionsWithAsyncKeyword: true },
     ],
-    // Today's deepest nesting.
-    "max-depth": ["error", 9],
+    // Today's deepest nesting and longest parameter list.
+    "max-depth": ["error", 6],
+    "max-params": ["error", 4],
     // Functions over 21 statements document their exception at the declaration.
     "max-statements": ["error", 21],
     // Files over 500 lines need a strong reason.
@@ -307,24 +308,22 @@ export default defineConfig({
         // `continue siblings` goes on with the next sibling from inside the render loop's switch.
         "no-labels": ["error", { allowLoop: true }],
         ...off(
-          // Traversal advances its current arguments and skips completed nodes (5 and 4).
+          // Traversal advances its current arguments and skips completed nodes (7 and 6).
           "no-param-reassign",
           "no-continue",
-          // Parent nodes are read as elements, for their name (2).
+          // Parent nodes are read as elements, for their name (3).
           "typescript/no-unsafe-type-assertion",
-          // A mode is `false` for HTML and `true` or a name for the rest, so its truthiness tells HTML apart (8).
-          "typescript/strict-boolean-expressions",
           // `let x = undefined` would contradict unicorn/no-useless-undefined (2).
           "init-declarations",
         ),
       },
     },
     {
-      files: ["src/index.ts"],
+      files: ["src/index.ts", "src/writers.ts"],
       rules: off(
-        // Object literals list their fields in the order of their types (2).
+        // Object literals list their fields in the order of their types (12).
         "sort-keys",
-        // Exported declarations sit next to the helpers and types they use (3).
+        // Exported declarations sit next to the helpers and types they use (7).
         "import/exports-last",
       ),
     },

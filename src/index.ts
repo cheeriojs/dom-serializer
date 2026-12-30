@@ -1,20 +1,13 @@
 import { ElementType } from "domelementtype";
-import type {
-  AnyNode,
-  CDATA,
-  Comment,
-  Element,
-  ProcessingInstruction,
-  Text,
-} from "domhandler";
-import {
-  decodeHTMLAttribute,
-  encodeXML,
-  escapeAttribute,
-  escapeText,
-} from "entities";
+import type { AnyNode, Element, Text } from "domhandler";
+import { decodeHTMLAttribute } from "entities";
 
-import { attributeNames, elementNames } from "./foreign-names.js";
+import {
+  allWriters,
+  foreignWriters,
+  type Writer,
+  type Writers,
+} from "./writers.js";
 
 /**
  * Options for DOM serialization.
@@ -79,32 +72,7 @@ export interface DomSerializerOptions {
 
 // ── Constants ────────────────────────────────────────────────────────
 
-/** Elements whose text content is never entity-encoded. */
-const unencodedElements = new Set(
-  "style script xmp iframe noembed noframes plaintext".split(" "),
-);
-
-/** HTML void elements — they cannot have children. */
-const voidElements = new Set(
-  "area base basefont br col command embed frame hr img input isindex keygen link meta param source track wbr".split(
-    " ",
-  ),
-);
-
-/** Elements that switch the parser into foreign (XML-like) mode. */
-const foreignElements = new Set(["svg", "math"]);
-
-/**
- * Foreign-mode integration points: children of these elements are parsed
- * as HTML again, not as foreign content. Used as one set when the
- * `xmlMode: "foreign"` option leaves the namespace unknown.
- */
-const foreignModeIntegrationPoints = new Set(
-  "mi mo mn ms mtext annotation-xml foreignObject desc title".split(" "),
-);
-/** MathML integration points; `annotation-xml` depends on its `encoding`. */
-const mathIntegrationPoints = new Set(["mi", "mo", "mn", "ms", "mtext"]);
-/** `encoding` values that make MathML `annotation-xml` an HTML integration point. */
+/** `encoding` values that make the children of MathML `annotation-xml` HTML. */
 const reHtmlEncoding = /^(?:text\/html|application\/xhtml\+xml)$/i;
 
 // ── Public API ───────────────────────────────────────────────────────
@@ -135,14 +103,8 @@ export function render(
 
   if (nodes.length === 0) return "";
 
-  /*
-   * `xmlMode` is threaded as a separate argument through the internal
-   * functions so that foreign-mode transitions (svg/mathml ↔ html) can
-   * adjust it without copying the options object on every element.
-   */
-  const xmlMode = options.xmlMode ?? false;
-
-  return renderChildren(nodes, options, xmlMode);
+  const { mode, writers } = resolveOptions(options);
+  return renderChildren(nodes, options, writers, writers[mode]);
 }
 
 // oxlint-disable-next-line import/no-default-export -- Callers import the serializer as the default export.
@@ -150,11 +112,33 @@ export default render;
 
 // ── Internal rendering ───────────────────────────────────────────────
 
+/**
+ * Find the writers of a render.
+ * @param options - The options of the render.
+ * @returns The mode of the given nodes, and the writers for the encoding.
+ */
+function resolveOptions(options: DomSerializerOptions): {
+  mode: keyof Writers;
+  writers: Writers;
+} {
+  const { xmlMode, encodeEntities, decodeEntities } = options;
+  const isXml = Boolean(xmlMode);
+
+  let encode: keyof typeof allWriters = "all";
+  if ((encodeEntities ?? decodeEntities) === false) encode = "none";
+  else if (encodeEntities === "utf8" && !isXml) encode = "utf8";
+
+  if (xmlMode === "foreign") {
+    return { mode: "svg", writers: foreignWriters[encode] };
+  }
+  return { mode: isXml ? "xml" : "html", writers: allWriters[encode] };
+}
+
 /** A list of siblings that is left to finish once a child's subtree is done. */
 interface Frame {
   nodes: ArrayLike<AnyNode>;
   index: number;
-  mode: boolean | "foreign" | "math";
+  mode: Writer;
   close: string;
   parent: Frame | undefined;
 }
@@ -162,15 +146,17 @@ interface Frame {
 /**
  * Render an array of child nodes (skips the single-node wrapping in `render`).
  * @param nodes - The child nodes to render.
- * @param options - The serialization options.
- * @param mode - The XML mode to use.
+ * @param options - The options of the render.
+ * @param writers - The writers of the render.
+ * @param mode - The writer of the nodes.
  * @returns The markup of the nodes.
  */
 // oxlint-disable-next-line complexity, max-statements, max-lines-per-function -- One loop renders the whole tree without recursion, with its state in locals.
 function renderChildren(
   nodes: ArrayLike<AnyNode>,
   options: DomSerializerOptions,
-  mode: boolean | "foreign" | "math",
+  writers: Writers,
+  mode: Writer,
 ): string {
   let output = "";
   let index = 0;
@@ -191,86 +177,39 @@ function renderChildren(
         case ElementType.Script:
         case ElementType.Style: {
           const element = node;
-          let xmlMode = mode;
-
-          if (typeof xmlMode === "string") {
-            // Integration points of the current namespace exit foreign mode: their children are HTML
-            const parent = element.parent as Element | null;
-            if (parent) {
-              if (options.xmlMode === "foreign") {
-                // The option names no namespace, so every integration point counts
-                if (foreignModeIntegrationPoints.has(parent.name)) {
-                  xmlMode = false;
-                }
-              } else if (xmlMode === "foreign") {
-                switch (parent.name) {
-                  case "foreignObject":
-                  case "desc":
-                  case "title": {
-                    xmlMode = false;
-                  }
-                }
-              } else if (
-                mathIntegrationPoints.has(parent.name) &&
-                // `mglyph` and `malignmark` stay MathML there
-                element.name !== "mglyph" &&
-                element.name !== "malignmark"
-              ) {
-                xmlMode = false;
-              } else if (parent.name === "annotation-xml") {
-                if (element.name === "svg") {
-                  // `svg` enters SVG whatever the encoding
-                  xmlMode = "foreign";
-                } else {
-                  let isHtml = htmlAnnotations?.get(parent);
-                  if (isHtml === undefined) {
-                    isHtml = hasHtmlEncoding(parent.attribs, options);
-                    // Only a parent with several children is asked again
-                    if (parent.children.length > 1) {
-                      htmlAnnotations ??= new Map();
-                      htmlAnnotations.set(parent, isHtml);
-                    }
-                  }
-                  if (isHtml) xmlMode = false;
-                }
-              }
-            }
-
-            // Correcting MathML names would turn foreignobject into an HTML integration point.
-            if (xmlMode === "foreign") {
-              // Correct lowercase element names back to their canonical mixed-case form
-              const correctedName = elementNames.get(element.name);
-              if (correctedName !== undefined) {
-                element.name = correctedName;
-              }
-            }
+          // The encoding of an `annotation-xml` is kept for the siblings to come
+          if (
+            mode === writers.math &&
+            nodes.length > 1 &&
+            (element.parent as Element | null)?.name === "annotation-xml"
+          ) {
+            htmlAnnotations ??= new Map();
           }
+          const writer = getElementMode(
+            element,
+            mode,
+            writers,
+            htmlAnnotations,
+          );
 
-          if (!xmlMode && foreignElements.has(element.name)) {
-            // Below the option, re-entered content also stays of no namespace
-            xmlMode =
-              element.name === "math" && options.xmlMode !== "foreign"
-                ? "math"
-                : "foreign";
+          // Correct lowercase element names back to their canonical mixed-case form
+          const correctedName = writer.elementNames?.get(element.name);
+          if (correctedName !== undefined) {
+            element.name = correctedName;
           }
 
           const { name, children } = element;
+          const isVoid = writer.voidElements?.has(name);
 
-          // Cache the void-element check — used for both self-closing and closing-tag logic
-          const isVoid = !xmlMode && voidElements.has(name);
-
-          let tag = `<${name}${formatAttributes(element.attribs, options, xmlMode)}`;
+          let tag = `<${name}${formatAttributes(element.attribs, options, writer)}`;
 
           if (
             children.length === 0 &&
-            (xmlMode
-              ? options.selfClosingTags !== false ||
-                // `</br>` would be parsed as another `<br>`, also in foreign content
-                (xmlMode !== true && name === "br")
-              : options.selfClosingTags && isVoid)
+            ((options.selfClosingTags ?? writer.isXml)
+              ? writer.isXml || isVoid
+              : writer.selfCloseBr && name === "br")
           ) {
-            // XML: `<br/>`, HTML: `<br />`
-            tag += xmlMode ? "/>" : " />";
+            tag += writer.selfClose;
           } else {
             tag += ">";
 
@@ -279,7 +218,7 @@ function renderChildren(
               children[0].type === ElementType.Text
             ) {
               // Common `<tag>text</tag>` case: a lone text child cannot descend, so render it directly without a frame.
-              tag += renderText(children[0], options, xmlMode);
+              tag += renderText(children[0], writer);
               if (!isVoid) tag += `</${name}>`;
             } else if (children.length > 0) {
               const end = isVoid ? "" : `</${name}>`;
@@ -292,7 +231,7 @@ function renderChildren(
               }
               nodes = children;
               index = 0;
-              mode = xmlMode;
+              mode = writer;
             } else if (!isVoid) {
               tag += `</${name}>`;
             }
@@ -312,8 +251,28 @@ function renderChildren(
           continue siblings;
         }
 
-        default: {
-          output += renderNode(node, options, mode);
+        case ElementType.Directive: {
+          output += `<${node.data}>`;
+          continue siblings;
+        }
+
+        case ElementType.Comment: {
+          output += `<!--${node.data}-->`;
+          continue siblings;
+        }
+
+        case ElementType.CDATA: {
+          // Usually a single text node, but the children can be changed or removed
+          let data = "";
+          for (const child of node.children) {
+            if (child.type === ElementType.Text) data += child.data;
+          }
+          output += `<![CDATA[${data}]]>`;
+          continue siblings;
+        }
+
+        case ElementType.Text: {
+          output += renderText(node, mode);
         }
       }
     }
@@ -325,104 +284,69 @@ function renderChildren(
   }
 }
 
-// oxlint-disable-next-line typescript/consistent-return -- Each type of node returns; TypeScript checks that none is missing.
-function renderNode(
-  node: CDATA | Comment | ProcessingInstruction | Text,
-  options: DomSerializerOptions,
-  xmlMode: boolean | "foreign" | "math",
-): string {
-  switch (node.type) {
-    case ElementType.Directive: {
-      return `<${node.data}>`;
-    }
-
-    case ElementType.Comment: {
-      return `<!--${node.data}-->`;
-    }
-
-    case ElementType.CDATA: {
-      // Usually a single text node, but the children can be changed or removed
-      let data = "";
-      for (const child of node.children) {
-        if (child.type === ElementType.Text) data += child.data;
+/**
+ * Get the writer of an element from the writer of its siblings, as the
+ * parser decides the mode.
+ * @param element - The element.
+ * @param mode - The writer of the element's siblings.
+ * @param writers - The writers of the render.
+ * @param htmlAnnotations - Whether each `annotation-xml` with several children met so far has an HTML encoding, if they are kept.
+ * @returns The writer of the element.
+ */
+function getElementMode(
+  element: Element,
+  mode: Writer,
+  writers: Writers,
+  htmlAnnotations: Map<Element, boolean> | undefined,
+): Writer {
+  const parent = mode.htmlParents && (element.parent as Element | null);
+  if (parent) {
+    if (mode.htmlParents?.has(parent.name)) {
+      if (mode.nonHtmlChildren?.has(element.name)) return mode;
+      mode = writers.html;
+    } else if (mode === writers.math && parent.name === "annotation-xml") {
+      // `svg` enters SVG whatever the encoding
+      if (element.name === "svg") return writers.svg;
+      let isHtml = htmlAnnotations?.get(parent);
+      if (isHtml === undefined) {
+        isHtml = hasHtmlEncoding(parent.attribs, writers === allWriters.none);
+        // Only a parent with several children is asked again
+        if (parent.children.length > 1) htmlAnnotations?.set(parent, isHtml);
       }
-      return `<![CDATA[${data}]]>`;
-    }
-
-    case ElementType.Text: {
-      return renderText(node, options, xmlMode);
+      if (isHtml) mode = writers.html;
     }
   }
-}
 
-function renderText(
-  element: Text,
-  options: DomSerializerOptions,
-  xmlMode: boolean | "foreign" | "math",
-): string {
-  const data = element.data || "";
-
-  /*
-   * Skip encoding when entities weren't decoded on input, or when
-   * inside a raw-text element (script, style, etc.) in HTML mode.
-   */
-  if (
-    (options.encodeEntities ?? options.decodeEntities) !== false &&
-    !(
-      !xmlMode &&
-      element.parent &&
-      unencodedElements.has((element.parent as Element).name)
-    )
-  ) {
-    /*
-     * Use the caller's `xmlMode` here, not the per-element one: SVG and
-     * MathML inside an HTML document are still read by an HTML parser, so
-     * `encodeEntities: "utf8"` applies to them too.
-     */
-    return (
-      options.xmlMode || options.encodeEntities !== "utf8"
-        ? encodeXML
-        : escapeText
-    )(data);
+  if (mode === writers.html) {
+    if (element.name === "svg") return writers.svg;
+    if (element.name === "math") return writers.math;
   }
 
-  return data;
-}
-
-// ── Attribute formatting ─────────────────────────────────────────────
-
-function replaceQuotes(value: string): string {
-  return value.replaceAll('"', "&quot;");
+  return mode;
 }
 
 /**
- * Whether the first `encoding` attribute, its name in any case, makes MathML
- * `annotation-xml` an HTML integration point.
+ * Whether the first `encoding` attribute, its name in any case, makes the
+ * children of MathML `annotation-xml` HTML.
  * @param attributes - The attributes of the `annotation-xml` element.
- * @param options - Options of the render, which decide how the value is written.
+ * @param isEncoded - Whether the value is written as it is, so that the parser decodes its character references.
  * @returns Whether the children of the element are HTML.
  */
 function hasHtmlEncoding(
   attributes: Record<string, unknown>,
-  options: DomSerializerOptions,
+  isEncoded: boolean,
 ): boolean {
-  for (const key in attributes) {
-    if (!Object.hasOwn(attributes, key) || key.toLowerCase() !== "encoding") {
-      continue;
-    }
+  const key = Object.keys(attributes).find(
+    (name) => name.toLowerCase() === "encoding",
+  );
+  const value = key === undefined ? "" : String(attributes[key]);
+  return reHtmlEncoding.test(isEncoded ? decodeHTMLAttribute(value) : value);
+}
 
-    let value = String(attributes[key]);
-    // Written unencoded, the value's character references are decoded by the parser
-    if ((options.encodeEntities ?? options.decodeEntities) === false) {
-      value = decodeHTMLAttribute(value);
-    }
-    return (
-      value === "text/html" ||
-      value === "application/xhtml+xml" ||
-      reHtmlEncoding.test(value)
-    );
-  }
-  return false;
+function renderText(text: Text, writer: Writer): string {
+  const data = text.data || "";
+  const parent = text.parent as Element | null;
+  return parent && writer.rawText?.has(parent.name) ? data : writer.text(data);
 }
 
 /**
@@ -432,47 +356,29 @@ function hasHtmlEncoding(
  * empty string if there are no attributes. This convention lets the
  * caller unconditionally concatenate the result onto the tag name.
  * @param attributes - The attributes of the element.
- * @param options - The serialization options.
- * @param xmlMode - The XML mode of the element.
+ * @param options - The options of the render.
+ * @param writer - The writer of the element.
  * @returns The attributes, each with a leading space.
  */
 function formatAttributes(
   attributes: Record<string, unknown> | undefined,
   options: DomSerializerOptions,
-  xmlMode: boolean | "foreign" | "math",
+  writer: Writer,
 ): string {
-  if (!attributes) return "";
-
-  /*
-   * Pick the right encoder:
-   *  - Encoding disabled → only escape double-quotes (for valid attributes)
-   *  - XML / non-utf8    → full numeric entity encoding (encodeXML)
-   *  - HTML + utf8       → minimal escaping (escapeAttribute), also for
-   *                        SVG/MathML inside HTML (see `renderText`)
-   */
-  let encode = encodeXML;
-  if ((options.encodeEntities ?? options.decodeEntities) === false) {
-    encode = replaceQuotes;
-  } else if (!options.xmlMode && options.encodeEntities === "utf8") {
-    encode = escapeAttribute;
-  }
-
-  const isForeign = typeof xmlMode === "string";
-  const isShowEmpty = options.emptyAttrs ?? xmlMode;
-
+  const isShowEmpty = options.emptyAttrs ?? writer.isXml;
   let result = "";
 
   for (const key in attributes) {
     if (!Object.hasOwn(attributes, key)) continue;
 
     const value = attributes[key];
-    const name = isForeign ? (attributeNames.get(key) ?? key) : key;
+    const name = writer.attributeNames?.get(key) ?? key;
 
     result +=
       !isShowEmpty && (value == null || value === "")
         ? ` ${name}`
         : // oxlint-disable-next-line typescript/no-base-to-string -- Attribute values set by hand need not be strings.
-          ` ${name}="${encode(value == null ? "" : String(value))}"`;
+          ` ${name}="${writer.attribute(value == null ? "" : String(value))}"`;
   }
 
   return result;
