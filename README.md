@@ -1,105 +1,88 @@
 # dom-serializer [![Node.js CI](https://github.com/cheeriojs/dom-serializer/actions/workflows/nodejs-test.yml/badge.svg)](https://github.com/cheeriojs/dom-serializer/actions/workflows/nodejs-test.yml)
 
-Renders a [domhandler](https://github.com/fb55/domhandler) DOM node or an array of domhandler DOM nodes to a string.
+Renders [domhandler](https://github.com/fb55/domhandler) DOM nodes, such as those parsed by [htmlparser2](https://github.com/fb55/htmlparser2), to a string of HTML or XML.
+
+## Installation
+
+```bash
+npm install dom-serializer
+```
+
+## Usage
+
+This example also needs htmlparser2: `npm install htmlparser2`.
 
 ```js
 import render from "dom-serializer";
+// Or, in CommonJS: const { render } = require("dom-serializer");
+import { parseDocument } from "htmlparser2";
 
-// OR
+const document = parseDocument('<p title="">Café &amp; bar<br></p>');
 
-const render = require("dom-serializer").default;
+render(document);
+// <p title>Caf&#233; &amp; bar<br></p>
+
+render(document, { xmlMode: true });
+// <p title="">Caf&#233; &amp; bar<br/></p>
+
+render(document, { encodeEntities: "utf8" });
+// <p title>Café &amp; bar<br></p>
 ```
-
-# API
 
 ## `render`
 
-▸ **render**(`node`: Node \| Node[], `options?`: [_Options_](#Options)): _string_
+```ts
+function render(
+  node: AnyNode | ArrayLike<AnyNode>,
+  options?: DomSerializerOptions,
+): string;
+```
 
-Renders a DOM node or an array of DOM nodes to a string.
+Returns the markup of `node`, a DOM node or an array of DOM nodes. It can be thought of as the equivalent of the `outerHTML` of the passed node(s). A document is rendered as its children.
 
-Can be thought of as the equivalent of the `outerHTML` of the passed node(s).
-
-#### Parameters:
-
-| Name      | Type                               | Default value | Description                    |
-| :-------- | :--------------------------------- | :------------ | :----------------------------- |
-| `node`    | Node \| Node[]                     | -             | Node to be rendered.           |
-| `options` | [_DomSerializerOptions_](#Options) | {}            | Changes serialization behavior |
-
-**Returns:** _string_
+The [API docs](https://cheeriojs.github.io/dom-serializer/functions/render.html) also link each type to its definition.
 
 ## Options
 
+All options are optional.
+
 ### `encodeEntities`
 
-• `Optional` **encodeEntities**: _boolean | "utf8"_
+`boolean | "utf8"`, default: the value of `decodeEntities`
 
 Encode characters reserved in HTML or XML in text and attribute values.
 
-If `xmlMode` is `true` or the value is not `'utf8'`, characters outside of the ASCII range will be encoded as well.
+Unless this is `false`, characters outside of the ASCII range will be encoded as well. In HTML, `"utf8"` leaves them as they are, except U+00A0, which becomes `&nbsp;`; if `xmlMode` is `true` or `"foreign"`, it works like `true`.
 
-When HTML output is parsed again, the numeric references of 27 of the 32 C1 controls (U+0080–U+009F) become windows-1252 characters: `&#133;` becomes `…`. Outside SVG and MathML, `encodeEntities: 'utf8'` keeps these controls.
+When HTML output is parsed again, the numeric references of 27 of the 32 C1 controls (U+0080–U+009F) become windows-1252 characters: `&#133;` becomes `…`. In HTML, `encodeEntities: "utf8"` leaves these controls as they are.
 
 > **Security:** Setting this to `false` disables encoding of `<`, `>`, and `&` in text and attribute values. A DOM parsed with `decodeEntities: false` can still contain literal `<` and `&`, so keep encoding on whenever text or attribute values may be untrusted.
 
-**`default`** `decodeEntities`
-
----
-
 ### `decodeEntities`
 
-• `Optional` **decodeEntities**: _boolean_
+`boolean`, default: `true`
 
 Default for `encodeEntities`. Named to match the parser option of the same name so a single options object can be threaded through parse and serialize. Despite the name, on the serializer this option controls _encoding_ — setting it to `false` carries the same security caveat as `encodeEntities: false`.
 
-**`default`** true
-
----
-
 ### `emptyAttrs`
 
-• `Optional` **emptyAttrs**: _boolean_
+`boolean`, default: `false` in HTML, `true` in XML, SVG and MathML
 
-Print an empty attribute's value.
-
-**`default`** xmlMode
-
-**`example`** With <code>emptyAttrs: false</code>: <code>&lt;input checked&gt;</code>
-
-**`example`** With <code>emptyAttrs: true</code>: <code>&lt;input checked=""&gt;</code>
-
----
+Write the value of an empty attribute: `<input checked="">` instead of `<input checked>`.
 
 ### `selfClosingTags`
 
-• `Optional` **selfClosingTags**: _boolean_
+`boolean`, default: `false` in HTML, `true` in XML, SVG and MathML
 
-Print self-closing tags for tags without contents. If `xmlMode` is set, this
-will apply to all tags. Otherwise, only tags that are defined as self-closing
-in the HTML specification will be printed as such.
-
-**`default`** xmlMode
-
-**`example`** With <code>selfClosingTags: false</code>: <code>&lt;foo&gt;&lt;/foo&gt;&lt;br&gt;&lt;/br&gt;</code>
-
-**`example`** With <code>xmlMode: true</code> and <code>selfClosingTags: true</code>: <code>&lt;foo/&gt;&lt;br/&gt;</code>
-
-**`example`** With <code>xmlMode: false</code> and <code>selfClosingTags: true</code>: <code>&lt;foo&gt;&lt;/foo&gt;&lt;br /&gt;</code>
-
----
+Close elements without children with `/>`: `<foo/>` instead of `<foo></foo>`. In HTML, this applies only to void elements, such as `br`, which are written as `<br />`; other HTML elements always get an end tag.
 
 ### `xmlMode`
 
-• `Optional` **xmlMode**: _boolean_ \| _"foreign"_
+`boolean | "foreign"`, default: `false`
 
 Treat the input as an XML document; enables the `emptyAttrs` and `selfClosingTags` options.
 
 If the value is `"foreign"`, it will try to correct mixed-case attribute names.
-
-**`default`** false
-
----
 
 ## Ecosystem
 

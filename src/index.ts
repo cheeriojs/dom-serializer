@@ -23,8 +23,11 @@ export interface DomSerializerOptions {
   /**
    * Print an empty attribute's value.
    * @default xmlMode
-   * @example With <code>emptyAttrs: false</code>: <code>&lt;input checked&gt;</code>
-   * @example With <code>emptyAttrs: true</code>: <code>&lt;input checked=""&gt;</code>
+   * @example
+   * ```js
+   * render(input, { emptyAttrs: false }); // `<input checked>`
+   * render(input, { emptyAttrs: true }); // `<input checked="">`
+   * ```
    */
   emptyAttrs?: boolean;
   /**
@@ -32,9 +35,12 @@ export interface DomSerializerOptions {
    * this will apply to all tags. Otherwise, only tags that are defined as
    * self-closing in the HTML specification will be printed as such.
    * @default xmlMode
-   * @example With <code>selfClosingTags: false</code>: <code>&lt;foo&gt;&lt;/foo&gt;&lt;br&gt;&lt;/br&gt;</code>
-   * @example With <code>xmlMode: true</code> and <code>selfClosingTags: true</code>: <code>&lt;foo/&gt;&lt;br/&gt;</code>
-   * @example With <code>xmlMode: false</code> and <code>selfClosingTags: true</code>: <code>&lt;foo&gt;&lt;/foo&gt;&lt;br /&gt;</code>
+   * @example
+   * ```js
+   * render([foo, br], { xmlMode: true, selfClosingTags: false }); // `<foo></foo><br></br>`
+   * render([foo, br], { xmlMode: true }); // `<foo/><br/>`
+   * render([foo, br], { selfClosingTags: true }); // `<foo></foo><br />`
+   * ```
    */
   selfClosingTags?: boolean;
   /**
@@ -49,10 +55,12 @@ export interface DomSerializerOptions {
   /**
    * Encode characters reserved in HTML or XML in text and attribute values.
    *
-   * If `xmlMode` is set or the value is not `'utf8'`, characters outside the
-   * ASCII range will also be encoded as numeric entities.
-   * HTML reads most C1 controls (U+0080–U+009F) written that way as other
-   * characters; outside SVG and MathML, `'utf8'` keeps them.
+   * Unless this is `false`, characters outside the ASCII range will also be
+   * encoded as numeric entities. In HTML, `'utf8'` leaves them as they are,
+   * except U+00A0, which becomes `&nbsp;`; if `xmlMode` is `true` or
+   * `"foreign"`, it works like `true`.
+   * HTML parsers read most C1 controls (U+0080–U+009F) written as numeric
+   * entities as other characters.
    *
    * **Security:** Setting this to `false` disables encoding of `<`, `>`, `&`,
    * and (in attribute values) `'` — only `"` in attribute values is escaped.
