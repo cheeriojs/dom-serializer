@@ -1,4 +1,4 @@
-import { encodeXML, escapeAttribute, escapeText } from "entities";
+import { encodeXML, escapeAttribute, escapeText, escapeUTF8 } from "entities";
 
 import { attributeNames, elementNames } from "./foreign-names.js";
 
@@ -50,12 +50,18 @@ export type Writers = Record<"html" | "xml" | "svg" | "math", Writer>;
 
 /**
  * Make the writers for a kind of encoding.
- * @param escapes - How text and attribute values are escaped.
+ * @param escapes - How HTML, SVG and MathML are escaped.
+ * @param xmlEscapes - How XML is escaped.
  * @returns The writer of each mode.
  */
-function createWriters(escapes: Escapes): Writers {
-  const xml: Writer = { ...escapes, isXml: true, selfClose: "/>" };
-  const foreign: Writer = { ...xml, selfCloseBr: true, attributeNames };
+function createWriters(escapes: Escapes, xmlEscapes = escapes): Writers {
+  const xml: Writer = { ...xmlEscapes, isXml: true, selfClose: "/>" };
+  const foreign: Writer = {
+    ...xml,
+    ...escapes,
+    selfCloseBr: true,
+    attributeNames,
+  };
   return {
     html: {
       ...escapes,
@@ -74,9 +80,13 @@ function createWriters(escapes: Escapes): Writers {
   };
 }
 
-/** The writers for each kind of encoding. */
+/** The writers for each value of `encode`. */
 export const allWriters: { utf8: Writers; all: Writers; none: Writers } = {
-  utf8: createWriters({ text: escapeText, attribute: escapeAttribute }),
+  // XML does not define `&nbsp;`, which HTML's escaping writes
+  utf8: createWriters(
+    { text: escapeText, attribute: escapeAttribute },
+    { text: escapeUTF8, attribute: escapeUTF8 },
+  ),
   all: createWriters({ text: encodeXML, attribute: encodeXML }),
   none: createWriters({
     text: (data) => data,
@@ -102,7 +112,7 @@ function mergeForeign(writers: Writers): Writers {
   return { ...writers, svg: foreign, math: foreign };
 }
 
-/** The writers of `xmlMode: "foreign"` for each kind of encoding. */
+/** The writers of `xmlMode: "foreign"` for each value of `encode`. */
 export const foreignWriters: typeof allWriters = {
   utf8: mergeForeign(allWriters.utf8),
   all: mergeForeign(allWriters.all),

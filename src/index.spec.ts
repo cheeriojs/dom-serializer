@@ -556,3 +556,73 @@ describe("deeply nested DOMs", () => {
     expect(render(root)).toBe("text");
   });
 });
+
+describe("mode and encode", () => {
+  it.each([
+    [{ xmlMode: true }, { mode: "xml" }],
+    [{ decodeEntities: true, encodeEntities: false }, { encode: "none" }],
+    [{ decodeEntities: false, encodeEntities: "utf8" }, { encode: "utf8" }],
+    [
+      { encodeEntities: "utf8", xmlMode: true },
+      { encode: "all", mode: "xml" },
+    ],
+  ] as const)("should render the same with %o and %o", (old, current) => {
+    const $ = load(
+      '<p title="é&quot;" hidden>é\u{A0}&lt;<br><svg><lineargradient></lineargradient></svg></p>',
+      { xml: { xmlMode: false } },
+    );
+
+    expect(render($._root, old)).toBe(render($._root, current));
+  });
+
+  it("should win over the deprecated options", () => {
+    const element = new Element("p", { title: "" }, [new Text("é<")]);
+
+    expect(
+      render(element, {
+        decodeEntities: false,
+        encode: "utf8",
+        encodeEntities: true,
+        mode: "html",
+        xmlMode: true,
+      }),
+    ).toBe("<p title>é&lt;</p>");
+    expect(render(element, { decodeEntities: false, encode: "all" })).toBe(
+      "<p title>&#233;&lt;</p>",
+    );
+    expect(
+      render(new Element("clippath", {}), { mode: "math", xmlMode: "foreign" }),
+    ).toBe("<clippath/>");
+  });
+
+  it("should write a detached subtree in the given mode", () => {
+    // The tree htmlparser2 builds, with lowercase names
+    const $ = load(
+      "<lineargradient><desc><b></b><clippath></clippath></desc></lineargradient>",
+      { xml: { xmlMode: false } },
+      false,
+    );
+    const [gradient] = $("lineargradient");
+
+    expect(render(gradient, { mode: "math" })).toBe(
+      "<lineargradient><desc><b/><clippath/></desc></lineargradient>",
+    );
+    // Writing the SVG name also renames the element
+    expect(render(gradient, { mode: "svg" })).toBe(
+      "<linearGradient><desc><b></b><clippath></clippath></desc></linearGradient>",
+    );
+  });
+
+  it("should write XML as UTF-8 or with references", () => {
+    const element = new Element("p", { title: "é\u{A0}\u{2028}<" }, [
+      new Text("\u{85}é&"),
+    ]);
+
+    expect(render(element, { encode: "utf8", mode: "xml" })).toBe(
+      '<p title="é\u{A0}\u{2028}&lt;">\u{85}é&amp;</p>',
+    );
+    expect(render(element, { mode: "xml" })).toBe(
+      '<p title="&#233;&#160;&#8232;&lt;">&#133;&#233;&amp;</p>',
+    );
+  });
+});

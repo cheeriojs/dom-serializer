@@ -206,11 +206,11 @@ export default defineConfig({
     // Not default-case: switch-exhaustiveness-check finds missing cases only in a switch without a default.
     // Not no-eq-null: eqeqeq's "smart" allows `== null`.
     "no-param-reassign": "error",
-    // Not no-undefined: `undefined` marks what is not set (4).
+    // Not no-undefined: `undefined` marks what is not set (6).
     // Helpers are declared below the functions that call them.
     "no-use-before-define": ["error", { functions: false }],
     // Not no-plusplus, oxc/no-async-await, oxc/no-optional-chaining, oxc/no-rest-spread-properties: they forbid syntax ES2022 has.
-    // Not vitest/require-test-timeout: the default timeout fits every test (69).
+    // Not vitest/require-test-timeout: the default timeout fits every test (73).
 
     // Nursery rules: their checks may still change.
     "import/export": "error",
@@ -321,7 +321,7 @@ export default defineConfig({
     {
       files: ["src/index.ts", "src/writers.ts"],
       rules: off(
-        // Object literals list their fields in the order of their types (12).
+        // Object literals list their fields in the order of their types (13).
         "sort-keys",
         // Exported declarations sit next to the helpers and types they use (7).
         "import/exports-last",
@@ -337,7 +337,7 @@ export default defineConfig({
         // The table of nested documents has five columns.
         "max-params": ["error", 5],
         ...off(
-          // Tests and benchmarks render documents that cheerio builds with its own copy of domhandler (31).
+          // Tests and benchmarks render documents that cheerio builds with its own copy of domhandler (35).
           "typescript/no-unsafe-class-instance-assignment",
           // Depths, sizes and counts are literals (20).
           "no-magic-numbers",
@@ -346,6 +346,11 @@ export default defineConfig({
           "max-lines-per-function",
         ),
       },
+    },
+    {
+      files: ["src/index.spec.ts"],
+      // The deprecated options still work, so the tests use them (15).
+      rules: off("typescript/no-deprecated"),
     },
     {
       files: ["**/*.bench.ts"],
