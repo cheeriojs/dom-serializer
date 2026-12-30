@@ -1,4 +1,4 @@
-import * as ElementType from "domelementtype";
+import { ElementType } from "domelementtype";
 import type {
   AnyNode,
   CDATA,
@@ -13,6 +13,7 @@ import {
   escapeAttribute,
   escapeText,
 } from "entities";
+
 import { attributeNames, elementNames } from "./foreign-names.js";
 
 /**
@@ -113,8 +114,9 @@ const reHtmlEncoding = /^(?:text\/html|application\/xhtml\+xml)$/i;
  *
  * Can be thought of as the equivalent of the `outerHTML` of the passed
  * node(s).
- * @param node Node to be rendered.
- * @param options Changes serialization behavior
+ * @param node - Node to be rendered.
+ * @param options - Changes serialization behavior
+ * @returns The markup of the node or nodes.
  */
 export function render(
   node: AnyNode | ArrayLike<AnyNode>,
@@ -143,6 +145,7 @@ export function render(
   return renderChildren(nodes, options, xmlMode);
 }
 
+// oxlint-disable-next-line import/no-default-export -- Callers import the serializer as the default export.
 export default render;
 
 // ── Internal rendering ───────────────────────────────────────────────
@@ -158,10 +161,12 @@ interface Frame {
 
 /**
  * Render an array of child nodes (skips the single-node wrapping in `render`).
- * @param nodes The child nodes to render.
- * @param options The serialization options.
- * @param mode The XML mode to use.
+ * @param nodes - The child nodes to render.
+ * @param options - The serialization options.
+ * @param mode - The XML mode to use.
+ * @returns The markup of the nodes.
  */
+// oxlint-disable-next-line complexity, max-statements, max-lines-per-function -- One loop renders the whole tree without recursion, with its state in locals.
 function renderChildren(
   nodes: ArrayLike<AnyNode>,
   options: DomSerializerOptions,
@@ -320,6 +325,7 @@ function renderChildren(
   }
 }
 
+// oxlint-disable-next-line typescript/consistent-return -- Each type of node returns; TypeScript checks that none is missing.
 function renderNode(
   node: CDATA | Comment | ProcessingInstruction | Text,
   options: DomSerializerOptions,
@@ -327,17 +333,17 @@ function renderNode(
 ): string {
   switch (node.type) {
     case ElementType.Directive: {
-      return `<${(node as ProcessingInstruction).data}>`;
+      return `<${node.data}>`;
     }
 
     case ElementType.Comment: {
-      return `<!--${(node as Comment).data}-->`;
+      return `<!--${node.data}-->`;
     }
 
     case ElementType.CDATA: {
       // Usually a single text node, but the children can be changed or removed
       let data = "";
-      for (const child of (node as CDATA).children) {
+      for (const child of node.children) {
         if (child.type === ElementType.Text) data += child.data;
       }
       return `<![CDATA[${data}]]>`;
@@ -392,8 +398,9 @@ function replaceQuotes(value: string): string {
 /**
  * Whether the first `encoding` attribute, its name in any case, makes MathML
  * `annotation-xml` an HTML integration point.
- * @param attributes The attributes of the `annotation-xml` element.
- * @param options Options of the render, which decide how the value is written.
+ * @param attributes - The attributes of the `annotation-xml` element.
+ * @param options - Options of the render, which decide how the value is written.
+ * @returns Whether the children of the element are HTML.
  */
 function hasHtmlEncoding(
   attributes: Record<string, unknown>,
@@ -424,15 +431,16 @@ function hasHtmlEncoding(
  * Returns a string with a leading space before each attribute, or an
  * empty string if there are no attributes. This convention lets the
  * caller unconditionally concatenate the result onto the tag name.
- * @param attributes
- * @param options
- * @param xmlMode
+ * @param attributes - The attributes of the element.
+ * @param options - The serialization options.
+ * @param xmlMode - The XML mode of the element.
+ * @returns The attributes, each with a leading space.
  */
 function formatAttributes(
   attributes: Record<string, unknown> | undefined,
   options: DomSerializerOptions,
   xmlMode: boolean | "foreign" | "math",
-) {
+): string {
   if (!attributes) return "";
 
   /*
@@ -442,15 +450,15 @@ function formatAttributes(
    *  - HTML + utf8       → minimal escaping (escapeAttribute), also for
    *                        SVG/MathML inside HTML (see `renderText`)
    */
-  const encode =
-    (options.encodeEntities ?? options.decodeEntities) === false
-      ? replaceQuotes
-      : options.xmlMode || options.encodeEntities !== "utf8"
-        ? encodeXML
-        : escapeAttribute;
+  let encode = encodeXML;
+  if ((options.encodeEntities ?? options.decodeEntities) === false) {
+    encode = replaceQuotes;
+  } else if (!options.xmlMode && options.encodeEntities === "utf8") {
+    encode = escapeAttribute;
+  }
 
   const isForeign = typeof xmlMode === "string";
-  const isShowEmpty = !!(options.emptyAttrs ?? xmlMode);
+  const isShowEmpty = options.emptyAttrs ?? xmlMode;
 
   let result = "";
 
@@ -458,12 +466,13 @@ function formatAttributes(
     if (!Object.hasOwn(attributes, key)) continue;
 
     const value = attributes[key];
-    const k = isForeign ? (attributeNames.get(key) ?? key) : key;
+    const name = isForeign ? (attributeNames.get(key) ?? key) : key;
 
     result +=
       !isShowEmpty && (value == null || value === "")
-        ? ` ${k}`
-        : ` ${k}="${encode(value == null ? "" : String(value))}"`;
+        ? ` ${name}`
+        : // oxlint-disable-next-line typescript/no-base-to-string -- Attribute values set by hand need not be strings.
+          ` ${name}="${encode(value == null ? "" : String(value))}"`;
   }
 
   return result;

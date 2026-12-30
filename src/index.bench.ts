@@ -1,14 +1,10 @@
-import { load } from "cheerio";
-import { describe, test } from "vitest";
-import type { DomSerializerOptions } from "./index.js";
-import render from "./index.js";
+import { type CheerioAPI, load } from "cheerio";
+import { describe, it } from "vitest";
 
-function buildDom(markup: string, isXmlMode?: boolean) {
-  const $ = load(
-    markup,
-    { _useHtmlParser2: true, xmlMode: isXmlMode } as never,
-    true,
-  );
+import { type DomSerializerOptions, render } from "./index.js";
+
+function buildDom(markup: string, isXmlMode?: boolean): CheerioAPI["_root"] {
+  const $ = load(markup, { xml: { xmlMode: isXmlMode ?? false } }, true);
   return $._root;
 }
 
@@ -33,7 +29,8 @@ const deeplyNested = buildDom(nestMarkup(200));
 const attributeHeavyMarkup = Array.from({ length: 50 }, (_, index) => {
   const attributes = Array.from(
     { length: 30 },
-    (_, index_) => `data-attr-${index_}="value ${index_} &amp; more"`,
+    (_attribute, attributeIndex) =>
+      `data-attr-${attributeIndex}="value ${attributeIndex} &amp; more"`,
   ).join(" ");
   return `<div ${attributes}>item ${index}</div>`;
 }).join("");
@@ -65,7 +62,6 @@ const svgDom = buildDom(svgMarkup);
 const textHeavyMarkup = Array.from(
   { length: 200 },
   (_, index) =>
-    // eslint-disable-next-line unicorn/no-incorrect-template-string-interpolation -- \u{E9}\u{E8}\u{EA} are valid Unicode escapes, not template interpolations (false positive)
     `<p>Text with special chars: &amp; &lt; &gt; &quot; and unicode: \u{E9}\u{E8}\u{EA} item ${index}</p>`,
 ).join("");
 const textHeavy = buildDom(textHeavyMarkup);
@@ -121,110 +117,110 @@ const foreignOptions: DomSerializerOptions = { xmlMode: "foreign" };
 const utf8Options: DomSerializerOptions = { encodeEntities: "utf8" };
 const selfClosingOptions: DomSerializerOptions = { selfClosingTags: true };
 
-describe("Simple HTML", () => {
-  test("render simple tag", async ({ bench }) => {
+describe("simple HTML", () => {
+  it("render simple tag", async ({ bench }) => {
     await bench("render simple tag", () => {
       render(simpleHtml, defaultOptions);
     }).run();
   });
 });
 
-describe("Many siblings (500 elements)", () => {
-  test("render many siblings", async ({ bench }) => {
+describe("many siblings (500 elements)", () => {
+  it("render many siblings", async ({ bench }) => {
     await bench("render many siblings", () => {
       render(manySiblings, defaultOptions);
     }).run();
   });
 });
 
-describe("Deeply nested (200 levels)", () => {
-  test("render deeply nested", async ({ bench }) => {
+describe("deeply nested (200 levels)", () => {
+  it("render deeply nested", async ({ bench }) => {
     await bench("render deeply nested", () => {
       render(deeplyNested, defaultOptions);
     }).run();
   });
 });
 
-describe("Attribute-heavy (50 elems × 30 attrs)", () => {
-  test("render attribute-heavy", async ({ bench }) => {
+describe("attribute-heavy (50 elems × 30 attrs)", () => {
+  it("render attribute-heavy", async ({ bench }) => {
     await bench("render attribute-heavy", () => {
       render(attributeHeavy, defaultOptions);
     }).run();
   });
 });
 
-describe("SVG foreign mode", () => {
-  test("render SVG (default)", async ({ bench }) => {
+describe("an SVG image", () => {
+  it("render SVG (default)", async ({ bench }) => {
     await bench("render SVG (default)", () => {
       render(svgDom, defaultOptions);
     }).run();
   });
 
-  test("render SVG (foreign)", async ({ bench }) => {
+  it("render SVG (foreign)", async ({ bench }) => {
     await bench("render SVG (foreign)", () => {
       render(svgDom, foreignOptions);
     }).run();
   });
 });
 
-describe("Text-heavy with entities (200 paragraphs)", () => {
-  test("render text-heavy (default)", async ({ bench }) => {
+describe("text-heavy with entities (200 paragraphs)", () => {
+  it("render text-heavy (default)", async ({ bench }) => {
     await bench("render text-heavy (default)", () => {
       render(textHeavy, defaultOptions);
     }).run();
   });
 
-  test("render text-heavy (utf8)", async ({ bench }) => {
+  it("render text-heavy (utf8)", async ({ bench }) => {
     await bench("render text-heavy (utf8)", () => {
       render(textHeavy, utf8Options);
     }).run();
   });
 });
 
-describe("Realistic page", () => {
-  test("render realistic page (default)", async ({ bench }) => {
+describe("realistic page", () => {
+  it("render realistic page (default)", async ({ bench }) => {
     await bench("render realistic page (default)", () => {
       render(realisticPage, defaultOptions);
     }).run();
   });
 
-  test("render realistic page (utf8)", async ({ bench }) => {
+  it("render realistic page (utf8)", async ({ bench }) => {
     await bench("render realistic page (utf8)", () => {
       render(realisticPage, utf8Options);
     }).run();
   });
 
-  test("render realistic page (self-closing)", async ({ bench }) => {
+  it("render realistic page (self-closing)", async ({ bench }) => {
     await bench("render realistic page (self-closing)", () => {
       render(realisticPage, selfClosingOptions);
     }).run();
   });
 });
 
-describe("XML mode (100 elements)", () => {
-  test("render XML", async ({ bench }) => {
+describe("an XML document (100 elements)", () => {
+  it("render XML", async ({ bench }) => {
     await bench("render XML", () => {
       render(xmlDom, xmlOptions);
     }).run();
   });
 });
 
-describe("Comments (100 comments + elements)", () => {
-  test("render comments", async ({ bench }) => {
+describe("comments (100 comments + elements)", () => {
+  it("render comments", async ({ bench }) => {
     await bench("render comments", () => {
       render(commentsDom, defaultOptions);
     }).run();
   });
 });
 
-describe("Self-closing tags (1200 void elements)", () => {
-  test("render self-closing tags", async ({ bench }) => {
+describe("self-closing tags (1200 void elements)", () => {
+  it("render self-closing tags", async ({ bench }) => {
     await bench("render self-closing tags", () => {
       render(selfClosingDom, defaultOptions);
     }).run();
   });
 
-  test("render self-closing (with slash)", async ({ bench }) => {
+  it("render self-closing (with slash)", async ({ bench }) => {
     await bench("render self-closing (with slash)", () => {
       render(selfClosingDom, selfClosingOptions);
     }).run();
