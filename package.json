@@ -48,14 +48,14 @@
   },
   "scripts": {
     "benchmark": "vitest bench --run",
-    "build": "tsc",
+    "build": "tsc -p tsconfig.build.json",
     "format": "npm run format:es && npm run format:biome",
     "format:biome": "biome check --write .",
     "format:es": "npm run lint:es -- --fix",
     "lint": "npm run lint:es && npm run lint:ts && npm run lint:biome",
     "lint:biome": "biome check .",
     "lint:es": "eslint .",
-    "lint:ts": "tsc --noEmit -p tsconfig.eslint.json",
+    "lint:ts": "tsc",
     "prepare": "npm run build",
     "test": "npm run test:vi && npm run lint",
     "test:vi": "vitest run"

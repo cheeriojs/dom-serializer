@@ -111,7 +111,7 @@ describe("render DOM parsed with htmlparser2", () => {
       );
       const div = $("div")[0];
 
-      (div.attribs as Record<string, unknown>).width = 42;
+      (div.attribs as Record<string, unknown>)["width"] = 42;
 
       expect(
         render($._root, { _useHtmlParser2: true } as LoadingOptions),
@@ -190,8 +190,8 @@ describe("render DOM parsed with htmlparser2", () => {
       const $ = load("<svg><rect/></svg>", { xmlMode: true }, true);
       const rect = $("rect")[0];
 
-      (rect.attribs as Record<string, unknown>).width = 42;
-      (rect.attribs as Record<string, unknown>).height = 24;
+      (rect.attribs as Record<string, unknown>)["width"] = 42;
+      (rect.attribs as Record<string, unknown>)["height"] = 24;
 
       expect(render($._root, { xmlMode: true })).toStrictEqual(
         '<svg><rect width="42" height="24"/></svg>',
