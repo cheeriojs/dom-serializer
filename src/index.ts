@@ -85,7 +85,7 @@ export interface DomSerializerOptions {
 // ── Constants ────────────────────────────────────────────────────────
 
 /** `encoding` values that make the children of MathML `annotation-xml` HTML. */
-const reHtmlEncoding = /^(?:text\/html|application\/xhtml\+xml)$/i;
+const reHtmlEncoding = /^(?:text\/html|application\/xhtml\+xml)$/iu;
 
 // ── Public API ───────────────────────────────────────────────────────
 
@@ -130,6 +130,7 @@ export default render;
  * @param options - The options of the render.
  * @returns The mode of the given nodes, and the writers for the encoding.
  */
+// oxlint-disable-next-line max-statements -- One place turns the deprecated options into the new ones.
 function resolveOptions(options: DomSerializerOptions): {
   mode: keyof Writers;
   writers: Writers;
@@ -171,7 +172,7 @@ interface Frame {
  * @param mode - The writer of the nodes.
  * @returns The markup of the nodes.
  */
-// oxlint-disable-next-line complexity, max-statements, max-lines-per-function -- One loop renders the whole tree without recursion, with its state in locals.
+/* oxlint-disable complexity, max-depth, max-lines-per-function, max-params, max-statements -- One loop renders the whole tree without recursion, with its state in locals. */
 function renderChildren(
   nodes: ArrayLike<AnyNode>,
   options: DomSerializerOptions,
@@ -188,6 +189,7 @@ function renderChildren(
   // Whether each `annotation-xml` with several children met so far has an HTML encoding
   let htmlAnnotations: Map<Element, boolean> | undefined;
 
+  // oxlint-disable-next-line typescript/no-unnecessary-condition -- The loop returns once no siblings are left.
   while (true) {
     siblings: while (index < nodes.length) {
       const node = nodes[index++];
@@ -303,6 +305,7 @@ function renderChildren(
     ({ nodes, index, mode, close, parent: stack } = stack);
   }
 }
+/* oxlint-enable complexity, max-depth, max-lines-per-function, max-params, max-statements */
 
 /**
  * Get the writer of an element from the writer of its siblings, as the
@@ -313,6 +316,7 @@ function renderChildren(
  * @param htmlAnnotations - Whether each `annotation-xml` with several children met so far has an HTML encoding, if they are kept.
  * @returns The writer of the element.
  */
+// oxlint-disable-next-line max-params, max-statements -- It checks the parser's rules one after the other, with the state of the render loop.
 function getElementMode(
   element: Element,
   mode: Writer,
@@ -391,14 +395,14 @@ function formatAttributes(
   for (const key in attributes) {
     if (!Object.hasOwn(attributes, key)) continue;
 
-    const value = attributes[key];
+    const value = attributes[key] ?? "";
     const name = writer.attributeNames?.get(key) ?? key;
 
     result +=
-      !isShowEmpty && (value == null || value === "")
+      !isShowEmpty && value === ""
         ? ` ${name}`
         : // oxlint-disable-next-line typescript/no-base-to-string -- Attribute values set by hand need not be strings.
-          ` ${name}="${writer.attribute(value == null ? "" : String(value))}"`;
+          ` ${name}="${writer.attribute(String(value))}"`;
   }
 
   return result;

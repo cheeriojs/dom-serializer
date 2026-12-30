@@ -104,7 +104,7 @@ describe("render DOM parsed with htmlparser2", () => {
 
     it("should stringify non-string attribute values before escaping", () => {
       const $ = load("<div></div>", { xml: { xmlMode: false } }, true);
-      const div = $("div")[0];
+      const [div] = $("div");
 
       (div.attribs as Record<string, unknown>)["width"] = 42;
 
@@ -114,11 +114,13 @@ describe("render DOM parsed with htmlparser2", () => {
 
   // Run html with default options
   describe("(html, {})", () => {
+    // oxlint-disable-next-line vitest/require-hook -- `testBody` declares tests.
     testBody(html.bind(null, { _useHtmlParser2: true }));
   });
 
   // Run html with turned off decodeEntities
   describe("(html, {decodeEntities: false})", () => {
+    // oxlint-disable-next-line vitest/require-hook -- `testBody` declares tests.
     testBody(html.bind(null, { _useHtmlParser2: true, decodeEntities: false }));
   });
 
@@ -184,7 +186,7 @@ describe("render DOM parsed with htmlparser2", () => {
 
     it("should stringify non-string SVG attribute values before escaping", () => {
       const $ = load("<svg><rect/></svg>", { xml: true }, true);
-      const rect = $("rect")[0];
+      const [rect] = $("rect");
 
       (rect.attribs as Record<string, unknown>)["width"] = 42;
       (rect.attribs as Record<string, unknown>)["height"] = 24;
@@ -348,7 +350,7 @@ describe("content in MathML", () => {
     annotation.attribs = new Proxy(
       { encoding: "text/html" },
       {
-        ownKeys(target) {
+        ownKeys(target): (string | symbol)[] {
           reads++;
           return Reflect.ownKeys(target);
         },
@@ -382,6 +384,7 @@ describe("content in MathML", () => {
   });
 });
 
+// oxlint-disable-next-line max-statements -- One statement for each test.
 function testBody(
   renderHtml: (input: string, options?: LoadingOptions) => string,
 ): void {
@@ -540,6 +543,7 @@ describe("deeply nested DOMs", () => {
       false,
       3000,
     ],
+    // oxlint-disable-next-line max-params -- The columns of the table.
   ] as const)("should serialize deep %s", (_, open, close, xmlMode, depth) => {
     const markup = `${open.repeat(depth)}a &amp; b${close.repeat(depth)}`;
     const $ = load(markup, { xml: { xmlMode } });
