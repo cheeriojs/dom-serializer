@@ -1,5 +1,6 @@
 import { type CheerioAPI, load } from "cheerio";
 import { describe, it } from "vitest";
+
 import { type DomSerializerOptions, render } from "./index.js";
 
 function buildDom(markup: string, isXmlMode?: boolean): CheerioAPI["_root"] {

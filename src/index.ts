@@ -13,6 +13,7 @@ import {
   escapeAttribute,
   escapeText,
 } from "entities";
+
 import { attributeNames, elementNames } from "./foreign-names.js";
 
 /**

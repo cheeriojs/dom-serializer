@@ -1,6 +1,7 @@
 import { type CheerioOptions, load } from "cheerio";
 import { Document, Element, Text } from "domhandler";
 import { describe, expect, it } from "vitest";
+
 import serialize, { render } from "./index.js";
 
 interface LoadingOptions extends CheerioOptions {
