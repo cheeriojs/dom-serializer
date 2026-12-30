@@ -22,10 +22,10 @@ const document = parseDocument('<p title="">Café &amp; bar<br></p>');
 render(document);
 // <p title>Caf&#233; &amp; bar<br></p>
 
-render(document, { xmlMode: true });
+render(document, { mode: "xml" });
 // <p title="">Caf&#233; &amp; bar<br/></p>
 
-render(document, { encodeEntities: "utf8" });
+render(document, { encode: "utf8" });
 // <p title>Café &amp; bar<br></p>
 ```
 
@@ -46,23 +46,27 @@ The [API docs](https://cheeriojs.github.io/dom-serializer/functions/render.html)
 
 All options are optional.
 
-### `encodeEntities`
+### `mode`
 
-`boolean | "utf8"`, default: the value of `decodeEntities`
+`"html" | "xml" | "svg" | "math"`, default: `xmlMode`: `"html"`, `"xml"` if it is `true`, or rules between `"svg"` and `"math"` if it is `"foreign"`
 
-Encode characters reserved in HTML or XML in text and attribute values.
+What to write the nodes as.
 
-Unless this is `false`, characters outside of the ASCII range will be encoded as well. In HTML, `"utf8"` leaves them as they are, except U+00A0, which becomes `&nbsp;`; if `xmlMode` is `true` or `"foreign"`, it works like `true`.
+- `"html"`: HTML. SVG and MathML elements in it are written as an HTML parser reads them: with their mixed-case names, and closed with `/>` when they have no children.
+- `"xml"`: XML, for every node.
+- `"svg"` and `"math"`: SVG or MathML inside HTML, for nodes rendered without their `svg` or `math` element.
 
-When HTML output is parsed again, the numeric references of 27 of the 32 C1 controls (U+0080–U+009F) become windows-1252 characters: `&#133;` becomes `…`. In HTML, `encodeEntities: "utf8"` leaves these controls as they are.
+### `encode`
 
-> **Security:** Setting this to `false` disables encoding of `<`, `>`, and `&` in text and attribute values. A DOM parsed with `decodeEntities: false` can still contain literal `<` and `&`, so keep encoding on whenever text or attribute values may be untrusted.
+`"utf8" | "all" | "none"`, default: `encodeEntities`, then `decodeEntities`: `"all"` if neither is set
 
-### `decodeEntities`
+How to escape text and attribute values.
 
-`boolean`, default: `true`
+- `"utf8"`: escape only the characters that HTML or XML reserve. HTML writes U+00A0 as `&nbsp;`, which XML parsers don't know. For XML 1.1, use `"all"`: its parsers reject or change U+0080–U+009F and U+2028.
+- `"all"`: also write characters outside ASCII as numeric character references. HTML parsers read most C1 controls (U+0080–U+009F) written that way as other characters: `&#133;` becomes `…`.
+- `"none"`: write text and attribute values as they are, and escape only `"` in attribute values. For a DOM parsed with `decodeEntities: false`, whose text still holds its character references.
 
-Default for `encodeEntities`. Named to match the parser option of the same name so a single options object can be threaded through parse and serialize. Despite the name, on the serializer this option controls _encoding_ — setting it to `false` carries the same security caveat as `encodeEntities: false`.
+> **Security:** with `"none"`, `<` and `&` in text and attribute values are written as they are. Keep encoding on whenever text or attribute values may be untrusted.
 
 ### `emptyAttrs`
 
@@ -76,13 +80,19 @@ Write the value of an empty attribute: `<input checked="">` instead of `<input c
 
 Close elements without children with `/>`: `<foo/>` instead of `<foo></foo>`. In HTML, this applies only to void elements, such as `br`, which are written as `<br />`; other HTML elements always get an end tag.
 
-### `xmlMode`
+### Deprecated options
 
-`boolean | "foreign"`, default: `false`
+`xmlMode`, `encodeEntities` and `decodeEntities` still work. They are the defaults of `mode` and `encode`, and `encodeEntities` wins over `decodeEntities`.
 
-Treat the input as an XML document; enables the `emptyAttrs` and `selfClosingTags` options.
+htmlparser2 and Cheerio also read `xmlMode` and `decodeEntities` when they parse, and don't know the new options. If the parser gets the same options, keep the old ones in them: with only `encode: "none"`, it decodes `&lt;`, and `render` writes it as `<`.
 
-If the value is `"foreign"`, it will try to correct mixed-case attribute names.
+| Deprecated                                         | Use instead                                                             |
+| -------------------------------------------------- | ----------------------------------------------------------------------- |
+| `xmlMode: true`                                    | `mode: "xml"`                                                           |
+| `xmlMode: "foreign"`                               | `mode: "svg"` or `mode: "math"`; `"foreign"` mixes the rules of the two |
+| `encodeEntities: true` or `decodeEntities: true`   | `encode: "all"`                                                         |
+| `encodeEntities: false` or `decodeEntities: false` | `encode: "none"`                                                        |
+| `encodeEntities: "utf8"`                           | `encode: "utf8"`, or `encode: "all"` if `xmlMode` is set                |
 
 ## Ecosystem
 

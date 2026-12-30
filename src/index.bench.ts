@@ -112,9 +112,9 @@ const selfClosingMarkup = Array.from(
 const selfClosingDom = buildDom(selfClosingMarkup);
 
 const defaultOptions: DomSerializerOptions = {};
-const xmlOptions: DomSerializerOptions = { xmlMode: true };
-const foreignOptions: DomSerializerOptions = { xmlMode: "foreign" };
-const utf8Options: DomSerializerOptions = { encodeEntities: "utf8" };
+const xmlOptions: DomSerializerOptions = { mode: "xml" };
+const svgOptions: DomSerializerOptions = { mode: "svg" };
+const utf8Options: DomSerializerOptions = { encode: "utf8" };
 const selfClosingOptions: DomSerializerOptions = { selfClosingTags: true };
 
 describe("simple HTML", () => {
@@ -158,7 +158,7 @@ describe("an SVG image", () => {
 
   it("render SVG (foreign)", async ({ bench }) => {
     await bench("render SVG (foreign)", () => {
-      render(svgDom, foreignOptions);
+      render(svgDom, svgOptions);
     }).run();
   });
 });
