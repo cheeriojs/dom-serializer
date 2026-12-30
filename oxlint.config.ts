@@ -209,8 +209,6 @@ export default defineConfig({
       "error",
       { max: 500, skipBlankLines: true, skipComments: true },
     ],
-    // Attribute values set by hand may be null, and `bind` takes `null` as `this` (5).
-    ...off("unicorn/no-null"),
     // Contradicts unicorn/prefer-ternary.
     ...off("no-ternary"),
     // Contradicts typescript/promise-function-async, which asks for `async` on a function that returns a promise.
@@ -266,6 +264,7 @@ export default defineConfig({
     {
       files: ["src/index.ts"],
       rules: {
+        "max-depth": ["error", { max: 6 }],
         // `continue siblings` goes on with the next sibling from inside the render loop's switch.
         "no-labels": ["error", { allowLoop: true }],
         ...off(
@@ -302,6 +301,8 @@ export default defineConfig({
           "no-magic-numbers",
           // Lengths of test suites say little.
           "max-lines-per-function",
+          // `bind` takes `null` as `this` (3).
+          "unicorn/no-null",
         ),
       },
     },

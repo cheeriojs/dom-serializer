@@ -172,7 +172,7 @@ interface Frame {
  * @param mode - The writer of the nodes.
  * @returns The markup of the nodes.
  */
-/* oxlint-disable complexity, max-depth, max-lines-per-function, max-params, max-statements -- One loop renders the whole tree without recursion, with its state in locals. */
+// oxlint-disable-next-line complexity, max-lines-per-function, max-params, max-statements -- One loop renders the whole tree without recursion, with its state in locals.
 function renderChildren(
   nodes: ArrayLike<AnyNode>,
   options: DomSerializerOptions,
@@ -305,7 +305,6 @@ function renderChildren(
     ({ nodes, index, mode, close, parent: stack } = stack);
   }
 }
-/* oxlint-enable complexity, max-depth, max-lines-per-function, max-params, max-statements */
 
 /**
  * Get the writer of an element from the writer of its siblings, as the
