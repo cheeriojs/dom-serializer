@@ -84,6 +84,8 @@ export interface DomSerializerOptions {
 
 // ── Constants ────────────────────────────────────────────────────────
 
+const reBr = /^br$/i;
+
 /** `encoding` values that make the children of MathML `annotation-xml` HTML. */
 const reHtmlEncoding = /^(?:text\/html|application\/xhtml\+xml)$/i;
 
@@ -219,7 +221,7 @@ function renderChildren(
           }
 
           const { name, children } = element;
-          const isVoid = writer.voidElements?.has(name);
+          const isVoid = writer.voidElements?.test(name);
 
           let tag = `<${name}${formatAttributes(element.attribs, options, writer)}`;
 
@@ -227,7 +229,7 @@ function renderChildren(
             children.length === 0 &&
             ((options.selfClosingTags ?? writer.isXml)
               ? writer.isXml || isVoid
-              : writer.selfCloseBr && name === "br")
+              : writer.selfCloseBr && reBr.test(name))
           ) {
             tag += writer.selfClose;
           } else {

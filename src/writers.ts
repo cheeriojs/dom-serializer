@@ -7,12 +7,9 @@ const unencodedElements = new Set(
   "style script xmp iframe noembed noframes plaintext".split(" "),
 );
 
-/** HTML void elements — they cannot have children. */
-const voidElements = new Set(
-  "area base basefont br col command embed frame hr img input isindex keygen link meta param source track wbr".split(
-    " ",
-  ),
-);
+/** HTML matches void element names without regard to ASCII case. */
+const voidElements =
+  /^(?:area|base|basefont|br|col|command|embed|frame|hr|img|input|isindex|keygen|link|meta|param|source|track|wbr)$/i;
 
 /** SVG elements whose children are HTML. */
 const svgHtmlParents = ["foreignObject", "desc", "title"];
@@ -35,7 +32,7 @@ export interface Writer extends Escapes {
   selfCloseBr?: boolean;
   selfClose: string;
   /** Elements without an end tag. */
-  voidElements?: ReadonlySet<string>;
+  voidElements?: RegExp;
   /** Elements whose children are HTML. */
   htmlParents?: ReadonlySet<string>;
   /** Elements that stay in this mode below `htmlParents`. */

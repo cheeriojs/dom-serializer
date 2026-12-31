@@ -558,6 +558,20 @@ describe("deeply nested DOMs", () => {
 });
 
 describe("mode and encode", () => {
+  it("should preserve the case of HTML void tags without adding end tags", () => {
+    const $ = load("<p>one<BR/>two<Img/></p>", { xml: true }, false);
+    const markup = render($._root);
+
+    expect(markup).toBe("<p>one<BR>two<Img></p>");
+    expect(load(markup, {}, false)("br")).toHaveLength(1);
+  });
+
+  it("should self-close mixed-case br in foreign content", () => {
+    const br = new Element("Br", {});
+
+    expect(render(br, { mode: "svg", selfClosingTags: false })).toBe("<Br/>");
+  });
+
   it.each([
     [{ xmlMode: true }, { mode: "xml" }],
     [{ decodeEntities: true, encodeEntities: false }, { encode: "none" }],
