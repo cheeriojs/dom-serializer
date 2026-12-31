@@ -613,6 +613,18 @@ describe("mode and encode", () => {
     );
   });
 
+  it("should preserve whitespace that XML parsers normalize", () => {
+    const markup = '<p title="a&#9;b&#10;c&#13;d">a\tb\nc&#13;d</p>';
+    const $ = load(markup, { xml: true });
+
+    const literal = '<p title="a\tb\nc\rd">a\tb\nc\rd</p>';
+
+    expect(render($._root, { mode: "xml" })).toBe(markup);
+    expect(render($._root, { encode: "utf8", mode: "xml" })).toBe(markup);
+    expect(render($._root, { encode: "none", mode: "xml" })).toBe(literal);
+    expect(render($._root)).toBe(literal);
+  });
+
   it("should write XML as UTF-8 or with references", () => {
     const element = new Element("p", { title: "é\u{A0}\u{2028}<" }, [
       new Text("\u{85}é&"),

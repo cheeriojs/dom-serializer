@@ -80,14 +80,39 @@ function createWriters(escapes: Escapes, xmlEscapes = escapes): Writers {
   };
 }
 
+/**
+ * XML parsers normalize literal carriage returns in text and turn tabs and
+ * line breaks in attributes into spaces. Character references survive both.
+ * @param encode - The XML encoder.
+ * @returns Escapes that preserve the original whitespace.
+ */
+function createXmlEscapes(encode: (data: string) => string): Escapes {
+  return {
+    text: (data) =>
+      data.includes("\r")
+        ? encode(data).replaceAll("\r", "&#13;")
+        : encode(data),
+    attribute: (value) =>
+      /[\t\n\r]/.test(value)
+        ? encode(value).replaceAll(
+            /[\t\n\r]/g,
+            (char) => `&#${char.codePointAt(0)};`,
+          )
+        : encode(value),
+  };
+}
+
 /** The writers for each value of `encode`. */
 export const allWriters: { utf8: Writers; all: Writers; none: Writers } = {
   // XML does not define `&nbsp;`, which HTML's escaping writes
   utf8: createWriters(
     { text: escapeText, attribute: escapeAttribute },
-    { text: escapeUTF8, attribute: escapeUTF8 },
+    createXmlEscapes(escapeUTF8),
   ),
-  all: createWriters({ text: encodeXML, attribute: encodeXML }),
+  all: createWriters(
+    { text: encodeXML, attribute: encodeXML },
+    createXmlEscapes(encodeXML),
+  ),
   none: createWriters({
     text: (data) => data,
     attribute: (value) => value.replaceAll('"', "&quot;"),
