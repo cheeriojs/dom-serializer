@@ -48,8 +48,11 @@ export interface DomSerializerOptions {
   /**
    * Write the value of an empty attribute.
    * @default `false` in HTML, `true` in XML, SVG and MathML
-   * @example With `emptyAttrs: false`: `<input checked>`
-   * @example With `emptyAttrs: true`: `<input checked="">`
+   * @example
+   * ```js
+   * render(input, { emptyAttrs: false }); // `<input checked>`
+   * render(input, { emptyAttrs: true }); // `<input checked="">`
+   * ```
    */
   emptyAttrs?: boolean;
   /**
@@ -57,8 +60,11 @@ export interface DomSerializerOptions {
    * to void elements, such as `br`, which are written as `<br />`; other HTML
    * elements always get an end tag.
    * @default `false` in HTML, `true` in XML, SVG and MathML
-   * @example With `mode: "xml"` and `selfClosingTags: false`: `<foo></foo>`
-   * @example With `selfClosingTags: true`: `<foo></foo><br />`
+   * @example
+   * ```js
+   * render(foo, { mode: "xml", selfClosingTags: false }); // `<foo></foo>`
+   * render([foo, br], { selfClosingTags: true }); // `<foo></foo><br />`
+   * ```
    */
   selfClosingTags?: boolean;
   /**
