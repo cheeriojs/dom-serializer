@@ -1,3 +1,4 @@
+// oxlint-disable-next-line import/no-nodejs-modules -- Oxlint reads this file in Node.js.
 import { builtinModules } from "node:module";
 
 import { defineConfig } from "oxlint";
@@ -42,6 +43,7 @@ function off(...rules: readonly string[]): Record<string, "off"> {
   return Object.fromEntries(rules.map((rule) => [rule, "off"]));
 }
 
+// oxlint-disable-next-line import/no-default-export -- Oxlint reads the default export.
 export default defineConfig({
   plugins: [
     "eslint",
@@ -76,22 +78,13 @@ export default defineConfig({
         ],
       },
     ],
-    eqeqeq: ["error", "smart"],
     "one-var": ["error", "never"],
     "func-style": ["error", "declaration", { allowTypeAnnotation: true }],
-    // In a module, a function declared in a block is scoped to that block.
+    // Contradicts func-style, which asks for declarations. In a module, one in a block is scoped to that block.
     "no-inner-declarations": [
       "error",
       "functions",
       { blockScopedFunctions: "allow" },
-    ],
-    "prefer-arrow-callback": ["error", { allowNamedFunctions: true }],
-    "prefer-destructuring": ["error", { object: true, array: false }],
-    "capitalized-comments": [
-      "error",
-      "always",
-      // (Lines continuing a comment continue its sentence.)
-      { ignorePattern: "oxfmt-ignore", ignoreConsecutiveComments: true },
     ],
     yoda: ["error", "never"],
     curly: ["error", "multi-line"],
@@ -103,41 +96,20 @@ export default defineConfig({
     // Lengths and indices are compared with 0 and 1.
     "no-magic-numbers": ["error", { ignore: [0, 1] }],
     "no-underscore-dangle": "error",
-    "unicorn/numeric-separators-style": [
-      "error",
-      { hexadecimal: { onlyIfContainsSeparator: true } },
-    ],
     "typescript/explicit-member-accessibility": [
       "error",
       { accessibility: "no-public" },
     ],
-    "typescript/explicit-function-return-type": [
-      "error",
-      { allowExpressions: true },
-    ],
-    "typescript/no-confusing-void-expression": [
-      "error",
-      { ignoreArrowShorthand: true },
-    ],
-    // The render loop runs `while (true)` until its stack of siblings is empty.
-    "typescript/no-unnecessary-condition": [
-      "error",
-      { allowConstantLoopConditions: "only-allowed-literals" },
-    ],
-    "typescript/switch-exhaustiveness-check": [
-      "error",
-      { considerDefaultExhaustiveForUnions: true },
-    ],
+    "typescript/explicit-function-return-type": "error",
+    "typescript/no-unnecessary-condition": "error",
     "vitest/consistent-test-filename": [
       "error",
       { pattern: String.raw`\.(?:spec|bench)\.ts$` },
     ],
     "vitest/consistent-test-it": ["error", { fn: "it" }],
-    // `testBody` declares the HTML tests for each parser setting.
-    "vitest/require-hook": ["error", { allowedFunctionCalls: ["testBody"] }],
 
     // Opt in to individual restriction rules.
-    "class-methods-use-this": ["error", { ignoreOverrideMethods: true }],
+    "class-methods-use-this": "error",
     complexity: "error",
     "import/no-default-export": "error",
     "import/no-relative-parent-imports": "error",
@@ -204,7 +176,6 @@ export default defineConfig({
     "unicorn/prefer-node-protocol": "error",
     "unicorn/prefer-number-properties": "error",
     // Not default-case: switch-exhaustiveness-check finds missing cases only in a switch without a default.
-    // Not no-eq-null: eqeqeq's "smart" allows `== null`.
     "no-param-reassign": "error",
     // Not no-undefined: `undefined` marks what is not set (6).
     // Helpers are declared below the functions that call them.
@@ -233,25 +204,14 @@ export default defineConfig({
       "error",
       { onlyFunctionsWithAsyncKeyword: true },
     ],
-    // Today's deepest nesting and longest parameter list.
-    "max-depth": ["error", 6],
-    "max-params": ["error", 4],
-    // Functions over 21 statements document their exception at the declaration.
-    "max-statements": ["error", 21],
     // Files over 500 lines need a strong reason.
     "max-lines": [
       "error",
       { max: 500, skipBlankLines: true, skipComments: true },
     ],
-    // Attribute values set by hand may be null, and `bind` takes `null` as `this` (5).
-    ...off("unicorn/no-null"),
     // Contradicts unicorn/prefer-ternary.
     ...off("no-ternary"),
-    // The `u` flag changes nothing for the only expression, which matches ASCII strings.
-    ...off("require-unicode-regexp"),
-    // On for published files below. Tests and configuration run in Node.
-    ...off("import/no-nodejs-modules"),
-    // Use the type-aware rule so returning an existing promise also counts.
+    // Contradicts typescript/promise-function-async, which asks for `async` on a function that returns a promise.
     "require-await": "off",
     "typescript/require-await": "error",
     ...off(
@@ -286,7 +246,6 @@ export default defineConfig({
       files: ["src/**/*.ts"],
       excludeFiles: ["**/*.spec.ts", "**/*.bench.ts"],
       rules: {
-        "import/no-nodejs-modules": "error",
         "node/no-top-level-await": "error",
         "no-restricted-imports": [
           "error",
@@ -305,6 +264,7 @@ export default defineConfig({
     {
       files: ["src/index.ts"],
       rules: {
+        "max-depth": ["error", { max: 6 }],
         // `continue siblings` goes on with the next sibling from inside the render loop's switch.
         "no-labels": ["error", { allowLoop: true }],
         ...off(
@@ -334,16 +294,15 @@ export default defineConfig({
         "no-underscore-dangle": ["error", { allow: ["_root"] }],
         // Cheerio uses $, and callback placeholders use _.
         "id-length": ["error", { exceptions: ["$", "_"] }],
-        // The table of nested documents has five columns.
-        "max-params": ["error", 5],
         ...off(
           // Tests and benchmarks render documents that cheerio builds with its own copy of domhandler (35).
           "typescript/no-unsafe-class-instance-assignment",
           // Depths, sizes and counts are literals (20).
           "no-magic-numbers",
-          // Statement counts and lengths of test suites say little.
-          "max-statements",
+          // Lengths of test suites say little.
           "max-lines-per-function",
+          // `bind` takes `null` as `this` (3).
+          "unicorn/no-null",
         ),
       },
     },
@@ -362,10 +321,6 @@ export default defineConfig({
       rules: off(
         // Rules and options are grouped by topic, not sorted.
         "sort-keys",
-        // Oxlint and oxfmt read the default export.
-        "import/no-default-export",
-        // Limits are literals.
-        "no-magic-numbers",
       ),
     },
   ],
